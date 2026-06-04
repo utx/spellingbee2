@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Spelling Bee Warrior</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1a1206;
+    --bg2:#0e0a04;
+    --honey:#ffb300;
+    --honey-deep:#ff8f00;
+    --gold:#ffd54a;
+    --amber-glow:#ffca28;
+    --cream:#fff4d6;
+    --ink:#2b1d05;
+    --good:#37d67a;
+    --bad:#ff5a52;
+    --panel:rgba(40,28,8,0.72);
+    --panel-line:rgba(255,179,0,0.35);
+    --display:'Lilita One', 'Trebuchet MS', system-ui, sans-serif;
+    --body:'Nunito', system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; font-family:var(--body); color:var(--cream);
+    background:
+      radial-gradient(circle at 20% 0%, rgba(255,179,0,0.18), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(255,143,0,0.14), transparent 45%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg2) 100%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+    -webkit-user-select:none; user-select:none;
+    touch-action:manipulation;
+  }
+  /* honeycomb texture */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.10;
+    background-image:
+      radial-gradient(circle at 50% 50%, transparent 0, transparent 9px, rgba(255,179,0,.6) 9px, rgba(255,179,0,.6) 10px, transparent 10px);
+    background-size:46px 80px;
+    background-position:0 0, 23px 40px;
+  }
+  .app{position:relative; z-index:1; max-width:760px; margin:0 auto; padding:18px 16px 40px; min-height:100%;}
+
+  .screen{display:none; animation:fade .35s ease both;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+
+  /* ---- bee mascot ---- */
+  .bee-wrap{display:flex; justify-content:center; margin:6px 0 2px;}
+  .bee{width:128px; height:128px; filter:drop-shadow(0 8px 18px rgba(255,143,0,.45)); animation:hover 3s ease-in-out infinite;}
+  .bee.small{width:60px; height:60px; animation:none;}
+  @keyframes hover{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-10px) rotate(2deg);}}
+  @keyframes buzz{0%,100%{transform:translateX(0);}25%{transform:translateX(-3px) rotate(-3deg);}75%{transform:translateX(3px) rotate(3deg);}}
+  .bee.buzz{animation:buzz .4s ease;}
+
+  h1.title{
+    font-family:var(--display); text-align:center; line-height:.92; margin:6px 0 2px;
+    font-size:clamp(38px,11vw,72px); letter-spacing:1px;
+    color:var(--gold);
+    text-shadow:0 3px 0 var(--honey-deep), 0 6px 0 #7a4500, 0 10px 22px rgba(0,0,0,.6);
+  }
+  .title .b{color:#fff;}
+  .subtitle{text-align:center; font-weight:800; letter-spacing:3px; text-transform:uppercase;
+    color:var(--amber-glow); font-size:13px; opacity:.85; margin-bottom:18px;}
+
+  .panel{
+    background:var(--panel); border:1px solid var(--panel-line); border-radius:20px;
+    padding:18px; backdrop-filter:blur(4px); box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .panel + .panel{margin-top:14px;}
+
+  /* buttons */
+  .btn{
+    font-family:var(--display); border:none; cursor:pointer; color:var(--ink);
+    background:linear-gradient(180deg, var(--gold), var(--honey-deep));
+    border-radius:16px; padding:16px 22px; font-size:22px; letter-spacing:.5px;
+    box-shadow:0 5px 0 #8a4d00, 0 8px 18px rgba(0,0,0,.35);
+    transition:transform .08s ease, box-shadow .08s ease; width:100%;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 1px 0 #8a4d00, 0 4px 10px rgba(0,0,0,.3);}
+  .btn.ghost{
+    background:rgba(255,179,0,.08); color:var(--gold); border:1.5px solid var(--panel-line);
+    box-shadow:none; font-family:var(--body); font-weight:900; font-size:16px; padding:13px;
+  }
+  .btn.ghost:active{transform:scale(.97); background:rgba(255,179,0,.16);}
+  .btn-row{display:flex; gap:10px; margin-top:12px;}
+  .btn-row .btn{font-size:18px; padding:13px;}
+
+  .stat-strip{display:flex; gap:10px; justify-content:center; margin:14px 0 4px; flex-wrap:wrap;}
+  .stat{background:rgba(0,0,0,.25); border:1px solid var(--panel-line); border-radius:14px; padding:10px 14px; text-align:center; min-width:96px;}
+  .stat .k{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--amber-glow); opacity:.8; font-weight:800;}
+  .stat .v{font-family:var(--display); font-size:26px; color:#fff; line-height:1; margin-top:4px;}
+
+  /* level select */
+  .levels{display:flex; flex-direction:column; gap:12px;}
+  .level-card{display:flex; align-items:center; gap:14px; text-align:left; padding:16px; cursor:pointer; position:relative; overflow:hidden;}
+  .level-card.locked{opacity:.55; cursor:not-allowed;}
+  .level-num{font-family:var(--display); font-size:42px; color:var(--gold); width:54px; text-align:center; flex:0 0 auto; text-shadow:0 2px 0 var(--honey-deep);}
+  .level-info{flex:1; min-width:0;}
+  .level-info .nm{font-family:var(--display); font-size:22px; color:#fff; letter-spacing:.5px;}
+  .level-info .ct{font-size:13px; font-weight:700; color:var(--amber-glow); opacity:.8;}
+  .lvl-bar{height:10px; border-radius:6px; background:rgba(0,0,0,.4); margin-top:8px; overflow:hidden;}
+  .lvl-bar > i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--gold),var(--honey-deep)); border-radius:6px; transition:width .6s ease;}
+  .lock-ico{font-size:24px;}
+  .ribbon{position:absolute; top:10px; right:-30px; transform:rotate(35deg); background:var(--good); color:#06351c; font-family:var(--display); font-size:11px; padding:3px 34px; box-shadow:0 2px 6px rgba(0,0,0,.4);}
+
+  /* ---- GAME ---- */
+  .hud{display:flex; align-items:center; gap:8px; margin-bottom:14px;}
+  .hud .home{flex:0 0 auto;}
+  .hud .home button{font-family:var(--body); font-weight:900; background:rgba(0,0,0,.3); color:var(--gold); border:1px solid var(--panel-line); border-radius:12px; padding:10px 13px; font-size:16px; cursor:pointer;}
+  .hud-mid{flex:1; display:flex; gap:8px; justify-content:center;}
+  .hud-pill{background:rgba(0,0,0,.3); border:1px solid var(--panel-line); border-radius:12px; padding:7px 11px; text-align:center;}
+  .hud-pill .k{font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--amber-glow); font-weight:800; opacity:.75;}
+  .hud-pill .v{font-family:var(--display); font-size:20px; color:#fff; line-height:1;}
+
+  .lvlhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;}
+  .lvltag{font-family:var(--display); background:linear-gradient(180deg,var(--gold),var(--honey-deep)); color:var(--ink); padding:3px 12px; border-radius:10px; font-size:16px; letter-spacing:.5px; box-shadow:0 2px 0 #8a4d00;}
+  .lvlname{font-family:var(--display); color:#fff; font-size:18px; margin-left:8px; letter-spacing:.5px;}
+  .lives{display:flex; gap:5px; font-size:20px;}
+  .lives .life{transition:transform .25s, opacity .25s; filter:drop-shadow(0 0 4px #ff8f00);}
+  .lives .life.dead{opacity:.22; filter:grayscale(1); transform:scale(.8) rotate(-15deg);}
+  .lvlprog{position:relative; height:18px; border-radius:9px; background:rgba(0,0,0,.45); overflow:hidden; margin-bottom:14px; border:1px solid var(--panel-line);}
+  .lvlprog > i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--amber-glow),var(--honey-deep)); transition:width .45s cubic-bezier(.2,.9,.3,1.2);}
+  .lvlprog-num{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-size:12px; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6); letter-spacing:1px;}
+
+  /* level-clear / rank-up celebration */
+  #levelClearOverlay .panel{width:100%; max-width:520px; text-align:center;}
+  .rankup-sub{font-weight:900; letter-spacing:2px; text-transform:uppercase; color:var(--amber-glow); font-size:13px;}
+  .rankup-big{font-family:var(--display); font-size:clamp(38px,12vw,66px); color:var(--gold); line-height:1; margin:8px 0; text-shadow:0 3px 0 var(--honey-deep), 0 6px 0 #7a4500; animation:pop .5s both;}
+  .rankup-big.win{color:var(--good);}
+  .rankup-arrow{font-family:var(--display); font-size:22px; color:#fff; margin:4px 0;}
+  .rankup-next{font-family:var(--display); font-size:28px; color:var(--good); margin-bottom:4px;}
+
+  .combo{
+    text-align:center; height:34px; font-family:var(--display); font-size:26px; letter-spacing:1px;
+    color:var(--honey-deep); opacity:0; transition:opacity .2s; margin-bottom:2px;
+  }
+  .combo.show{opacity:1;}
+  .combo .fire{filter:drop-shadow(0 0 6px #ff6a00);}
+
+  .word-stage{
+    text-align:center; padding:22px 16px; border-radius:22px; position:relative;
+    background:radial-gradient(circle at 50% 0,rgba(255,179,0,.14),transparent 70%);
+  }
+  .ear{font-size:14px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--amber-glow); opacity:.8;}
+  .mystery{font-family:var(--display); font-size:clamp(46px,16vw,96px); color:var(--gold); margin:6px 0 4px; text-shadow:0 4px 0 var(--honey-deep);}
+  .mystery.reveal{color:#fff; letter-spacing:4px;}
+
+  .speak-row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:14px 0 6px;}
+  .chip{font-family:var(--body); font-weight:900; font-size:15px; cursor:pointer; border-radius:30px; padding:11px 16px; border:1.5px solid var(--panel-line); background:rgba(255,179,0,.1); color:var(--gold); display:inline-flex; align-items:center; gap:7px;}
+  .chip:active{transform:scale(.95);}
+  .chip.big{background:linear-gradient(180deg,var(--gold),var(--honey-deep)); color:var(--ink); border:none; font-family:var(--display); font-size:18px; box-shadow:0 4px 0 #8a4d00;}
+  .chip.big:active{transform:translateY(3px); box-shadow:0 1px 0 #8a4d00;}
+
+  .answer-box{margin-top:18px;}
+  #answer, #trainAnswer{
+    width:100%; font-family:var(--display); font-size:34px; text-align:center; letter-spacing:2px;
+    color:var(--ink); background:var(--cream); border:4px solid var(--honey-deep); border-radius:16px;
+    padding:14px 12px; outline:none; text-transform:lowercase;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.2);
+  }
+  #answer:focus, #trainAnswer:focus{border-color:var(--gold); box-shadow:0 0 0 4px rgba(255,213,74,.3);}
+  #answer.ok{border-color:var(--good); background:#dffbe9;}
+  #answer.err{border-color:var(--bad); background:#ffe4e2; animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px);}40%{transform:translateX(10px);}60%{transform:translateX(-7px);}80%{transform:translateX(7px);}}
+
+  .feedback{text-align:center; font-family:var(--display); font-size:24px; min-height:30px; margin-top:12px;}
+  .feedback.good{color:var(--good);}
+  .feedback.bad{color:var(--bad);}
+
+  /* training */
+  .overlay{position:fixed; inset:0; z-index:50; background:rgba(8,5,1,.82); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:18px; animation:fade .3s both;}
+  .overlay.active{display:flex;}
+  .train-card{width:100%; max-width:560px;}
+  .train-tag{text-align:center; font-family:var(--display); font-size:22px; color:var(--bad); letter-spacing:1px;}
+  .train-word{font-family:var(--display); text-align:center; font-size:clamp(40px,13vw,80px); color:#fff; margin:10px 0; letter-spacing:6px; word-break:break-word;}
+  .train-word .l{display:inline-block; animation:pop .4s both;}
+  @keyframes pop{from{transform:scale(0) rotate(-20deg); opacity:0;}to{transform:none; opacity:1;}}
+  .train-hint{text-align:center; font-weight:800; color:var(--amber-glow); opacity:.85; margin-bottom:8px;}
+  .train-stage2{display:none;}
+
+  /* score popup + particles */
+  .pop{position:fixed; font-family:var(--display); font-size:40px; color:var(--gold); z-index:60; pointer-events:none; text-shadow:0 3px 0 var(--honey-deep); animation:floatUp 1.1s ease-out forwards;}
+  @keyframes floatUp{0%{transform:translate(-50%,0) scale(.5); opacity:0;}20%{opacity:1; transform:translate(-50%,-20px) scale(1.2);}100%{transform:translate(-50%,-150px) scale(1); opacity:0;}}
+  .particle{position:fixed; z-index:55; pointer-events:none; font-size:22px; animation:burst .9s ease-out forwards;}
+  @keyframes burst{0%{opacity:1; transform:translate(0,0) scale(1) rotate(0);}100%{opacity:0; transform:translate(var(--dx),var(--dy)) scale(.4) rotate(var(--rot));}}
+  .flash-good{position:fixed; inset:0; z-index:40; pointer-events:none; background:radial-gradient(circle,rgba(55,214,122,.35),transparent 60%); opacity:0; animation:flash .5s ease;}
+  .flash-bad{position:fixed; inset:0; z-index:40; pointer-events:none; background:radial-gradient(circle,rgba(255,90,82,.35),transparent 60%); opacity:0; animation:flash .5s ease;}
+  @keyframes flash{0%{opacity:1;}100%{opacity:0;}}
+
+  /* summary modal */
+  .modal{position:fixed; inset:0; z-index:70; background:rgba(8,5,1,.85); display:none; align-items:center; justify-content:center; padding:18px;}
+  .modal.active{display:flex;}
+  .modal .panel{width:100%; max-width:560px; max-height:86vh; overflow:auto;}
+  .miss-list{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  .miss{background:rgba(255,90,82,.15); border:1px solid rgba(255,90,82,.4); color:#ffd7d4; border-radius:10px; padding:6px 11px; font-weight:800; font-size:15px;}
+  .hi-banner{font-family:var(--display); text-align:center; font-size:26px; color:var(--gold); margin-top:10px; display:none;}
+  .hi-banner.show{display:block; animation:pop .5s both;}
+
+  .foot{text-align:center; margin-top:22px; font-size:11px; opacity:.4; font-weight:700;}
+  .reset-link{color:var(--amber-glow); opacity:.55; text-decoration:underline; cursor:pointer; font-size:12px; display:block; text-align:center; margin-top:14px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= TITLE ================= -->
+  <section id="screen-title" class="screen active">
+    <div class="bee-wrap"><div id="beeTitle" class="bee"></div></div>
+    <h1 class="title">SPELLING<br><span class="b">BEE</span> WARRIOR</h1>
+    <div class="subtitle">Sting the words • Build your streak</div>
+
+    <div class="stat-strip">
+      <div class="stat"><div class="k">High Score</div><div class="v" id="t-high">0</div></div>
+      <div class="stat"><div class="k">Best Streak</div><div class="v" id="t-streak">0</div></div>
+      <div class="stat"><div class="k">Words Mastered</div><div class="v" id="t-mastered">0</div></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <button class="btn" id="btnPlay">⚔️ ENTER THE HIVE</button>
+      <div class="btn-row">
+        <button class="btn ghost" id="btnLevels">Choose Level</button>
+        <button class="btn ghost" id="btnStats">My Trickiest Words</button>
+      </div>
+    </div>
+    <span class="reset-link" id="resetLink">Reset all progress</span>
+    <div class="foot">2026 Premier's Spelling Bee · Junior word list · 1,053 words</div>
+  </section>
+
+  <!-- ================= LEVEL SELECT ================= -->
+  <section id="screen-levels" class="screen">
+    <div class="hud"><div class="home"><button id="lvlHome">‹ Home</button></div>
+      <div class="hud-mid"><div class="hud-pill"><div class="k">High</div><div class="v" id="l-high">0</div></div></div>
+      <div style="width:64px"></div></div>
+    <h1 class="title" style="font-size:40px">PICK YOUR ARENA</h1>
+    <div class="levels panel" id="levelList"></div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="screen-game" class="screen">
+    <div class="hud">
+      <div class="home"><button id="gameHome">‹</button></div>
+      <div class="hud-mid">
+        <div class="hud-pill"><div class="k">Score</div><div class="v" id="g-score">0</div></div>
+        <div class="hud-pill"><div class="k">Streak</div><div class="v" id="g-streak">0</div></div>
+        <div class="hud-pill"><div class="k">High</div><div class="v" id="g-high">0</div></div>
+      </div>
+      <div class="home"><button id="endSession">⚑</button></div>
+    </div>
+    <div class="lvlhead">
+      <div><span class="lvltag" id="g-lvltag">LV 1</span><span class="lvlname" id="g-lvlname">Worker Bee</span></div>
+      <div class="lives" id="g-lives"></div>
+    </div>
+    <div class="lvlprog"><i id="g-lvlbar"></i><span class="lvlprog-num" id="g-prognum">0 / 10</span></div>
+
+    <div class="combo" id="comboTxt"></div>
+
+    <div class="panel">
+      <div class="word-stage">
+        <div class="ear">🔊 Listen &amp; spell</div>
+        <div class="mystery" id="mystery">• • •</div>
+        <div class="speak-row">
+          <button class="chip big" id="hearWord">🔊 Hear it</button>
+          <button class="chip" id="hearSlow">🐢 Slowly</button>
+          <button class="chip" id="hearSentence">💬 In a sentence</button>
+        </div>
+      </div>
+
+      <div class="answer-box">
+        <input id="answer" type="text" autocomplete="off" autocorrect="off"
+               autocapitalize="none" spellcheck="false" inputmode="text"
+               enterkeyhint="go" name="sbw_no_fill" data-lpignore="true"
+               aria-label="Type the word" placeholder="type here" />
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn" id="submitBtn" style="margin-top:6px;">CHECK IT! ✓</button>
+    </div>
+  </section>
+
+  <div class="foot" style="display:none">SBW</div>
+</div>
+
+<!-- ================= TRAINING OVERLAY ================= -->
+<div class="overlay" id="trainOverlay">
+  <div class="panel train-card">
+    <div class="train-tag">🛡️ TRAINING DOJO</div>
+    <div class="train-hint" id="trainHint">Study the word — say it, see it, then spell it from memory.</div>
+
+    <div id="trainStage1">
+      <div class="train-word" id="trainWord"></div>
+      <div class="speak-row">
+        <button class="chip" id="trainHear">🔊 Hear it</button>
+        <button class="chip" id="trainSentence">💬 Sentence</button>
+      </div>
+      <button class="btn" id="trainReady" style="margin-top:14px;">I'M READY — HIDE IT 🙈</button>
+    </div>
+
+    <div id="trainStage2" class="train-stage2">
+      <div class="train-word" style="color:var(--gold)">🐝 Spell it now!</div>
+      <input id="trainAnswer" type="text" autocomplete="off" autocorrect="off"
+             autocapitalize="none" spellcheck="false" inputmode="text" enterkeyhint="go"
+             name="sbw_no_fill2" data-lpignore="true" placeholder="spell it" />
+      <div class="feedback" id="trainFeedback"></div>
+      <div class="btn-row">
+        <button class="chip" id="trainPeek" style="flex:1">👀 Peek again</button>
+        <button class="btn" id="trainCheck" style="flex:2">CHECK ✓</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LEVEL CLEAR / RANK UP ================= -->
+<div class="modal" id="levelClearOverlay">
+  <div class="panel">
+    <div class="rankup-sub" id="rankSub">LEVEL CLEARED — 10 IN A ROW!</div>
+    <div class="rankup-big" id="rankBig">LEVEL 1 ✓</div>
+    <div class="rankup-arrow" id="rankArrow">⬇ RANK UP ⬇</div>
+    <div class="rankup-next" id="rankNext">LEVEL 2 · Drone Scout</div>
+    <div class="bee-wrap"><div class="bee small" id="beeRank"></div></div>
+    <button class="btn" id="rankContinue" style="margin-top:8px;">NEXT LEVEL →</button>
+  </div>
+</div>
+
+<!-- ================= REPORT / GAME OVER / VICTORY ================= -->
+<div class="modal" id="summaryModal">
+  <div class="panel">
+    <h1 class="title" id="s-title" style="font-size:36px">BATTLE REPORT</h1>
+    <div class="train-hint" id="s-sub" style="margin-top:-4px;"></div>
+    <div class="stat-strip">
+      <div class="stat"><div class="k">Score</div><div class="v" id="s-score">0</div></div>
+      <div class="stat"><div class="k">Reached</div><div class="v" id="s-reached">LV1</div></div>
+      <div class="stat"><div class="k">Best Streak</div><div class="v" id="s-streak">0</div></div>
+    </div>
+    <div class="hi-banner" id="s-hi">🏆 NEW HIGH SCORE! 🏆</div>
+    <div id="s-missWrap" style="margin-top:14px; display:none;">
+      <div style="font-weight:900; color:var(--amber-glow); letter-spacing:1px;">Words to train next time:</div>
+      <div class="miss-list" id="s-miss"></div>
+    </div>
+    <button class="btn" id="s-again" style="margin-top:18px;">⚔️ TRY AGAIN</button>
+    <button class="btn ghost" id="s-home" style="margin-top:10px;">Back to Home</button>
+  </div>
+</div>
+
+<!-- ================= STATS MODAL ================= -->
+<div class="modal" id="statsModal">
+  <div class="panel">
+    <h1 class="title" style="font-size:34px">TRICKIEST WORDS</h1>
+    <div class="train-hint">These are the words you've missed most — the game will quiz you on them more often.</div>
+    <div class="miss-list" id="statsList" style="margin-top:10px;"></div>
+    <div id="statsEmpty" style="text-align:center; opacity:.7; font-weight:800; margin-top:10px;">No misses yet — you're a warrior! 🐝</div>
+    <button class="btn ghost" id="statsClose" style="margin-top:18px;">Close</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   WORD LISTS — 2026 Premier's Spelling Bee, JUNIOR vocabulary
+   Levels 1-5.  (Spot-check these against your sheets!)
+   ============================================================ */
+const WORDS = {
+1:`antler bang barn basket black broad cabin chess chin creek damper dance data dawn dine fair fate fleet fork France front goat golf holy inlet jelly left lemon letter lime mail marble match meat mince mint monster mood netball Norway orbit pain paint part party path Peru plate plot point power prove puck race rare rash real reap record royal ruler salad sale scale scar setting shake sharp sheep shine shoe since skill skim sky smile snore snow soil solo song space spider spine spoon stage stamp start steel storm story strum sumo swag tact tail talent team throw thunder tide title tone total tower track trust unit vase vine volt wait wash weak wild wire wok worm yelp yoga young zest`,
+
+2:`ahead allow approval astound backstroke bashful Brazil canal cavern concave creative delta dual enjoy flour funnel gradient highlight inferno kiln Lawson litre marine moat nature nuzzle aide already apricot astray balance beneath brolga canoe cherry cosmos curfew depth duchess famine fluent furtive Greece history intersect kneel leech loyal massive motion navigate oblong absent aircraft amaze argue atoll bamboo bilby burrow canyon clef cosplay custom describe elude ferret fourteen galley growth hobby island landfill leeway magma measure movement Newton onion afford Aldrin another arrow author barren billycart bushfire cardboard coda cotton database desert emerald firebreak frantic garbage harness human janitor landscape lethal mammal miso mulga nickname opera afraid alien appeal Asia awful baseball bombard cadet casting compass coupon deduce downscale engulf fireworks fruit garment heyday India kettle landslide limestone mania missile myth nostril password peevish pillow prompt quiver require saga scarlet service sonar stanza style survey talon tardy terminal tiara trapdoor tundra upset vessel vital wetsuit wily wishful pepper planet propel raincoat rissole sailor scene skiff source statue sublime suture tangle tempo thicket Tonga travel underdog useless victor voice whale windmill wonderful pickle pontoon puppet ramen ritual Samoa semitone slather sprint stifling sugar Sweden tango tendon thirsty topic trek unite vacate villa volume wheel windpipe woodwind picnic practical quickly refresh rudder Saturn sermon sleet squirt stork suggest swimming tangy tennis thought torment trinket unseemly vampire viola wardrobe whine windsurf wrist picture promise quirk relief rugby scandal serum sneeze stadium strange sullen tadpole tantrum tepid thousand translate trite untidy Venus virtue weapon width wingspan yeast`,
+
+3:`abacus abyss acre adverse alphabet antelope appoint artichoke astute auditor ballad beautiful blustery buffalo cameo caution certificate chocolate coincide complaint congeal current decipher diligent Einstein festival formula ability accept acrobat agitated altitude antihero arduous ashen atmosphere Austria ballet befuddle bothersome buoy canopy ceiling chaos chopsticks colleague composure continent curtail delicious divisible emporium feud fortify abolish access activity ailment ambition antivirus arena assign attempt aversion bandicoot belated bounty cabana carriage celebrate charades chortle comparable compulsive coriander cycling deluge docile Europe floe frolic absolute accomplish address alibi animated apology argument astonish attire axle baton benign Brahms Cairo casserole cereal chariot cockatoo compelling concept crockery Daintree destitute drought exercise forfeit gaiety absolve ache adept alley announce appetite arrange astronaut auburn badger beacon billabong breathe callus casual certainty chlorine cocoon competitor condemn Curie decimal dilemma economical faculty forgery galaxy gaudy gourmet hopscotch infectious insincere isle journal knoll lectern loathsome lycra margarine medley microscope mosquito Nepal oblivion operator pancreas patience petition plausible polyester premature promotion provision quadrant quibble ratio regatta genial hammock horizon infinite insipid italics Kakadu lamington legume loch lyrics maritime melody minim museum nocturnal obsolete ordinary pandemic penguin photograph podiatry polygon premier propagate proximity quadruple quill receive rehearse genre handicraft ignorant influenza integrity jaguar karate language levitate logical magazine maximum merciless mischief naughty noticeable occupant ostrich paradise persuade pianist poison pompous presume proportion pungent quaff rainforest reconcile reindeer geology harmonica impediment ingredient intercept jasmine kitchen languish liberal lorikeet magistrate meagre merriment mobility negligent notional octave ozone parasite pertinent pilgrim political porridge probable protocol punnet qualified rampant recuperate replica glacier hertz incongruous innocent intrigue jocular knight lattice lightning luggage mannerism meditate Mexico monsoon negotiate nucleus ogre pagoda pathetic perturbed platoon pollinate precede problematic prototype pursuit quell ramshackle reference research resonate salmon serial skeleton squawk tangent tranquil vanilla watermelon responsible satire shroud sluggish squelch tangible trilogy vegetable reunion scorpion signature snorkel squirrel tedious tuition vitamin rhombus semester simulcast soccer sumptuous texture uninspired Vivaldi rummage serenade skateboard specimen sympathy tragedy universe volcano`,
+
+4:`ambulance application arthritis attraction bacteria besiege biodiverse botanical caldera cathedral centenary circumvent congregation controversy critique dandelion delectable deteriorate diplomacy ecstasy entertainment experiment finicky generation heavyweight Himalayas imperial instalment adventurous anchovy apprehend ascent audible barometer biased biscotti boysenberry camellia celery ceremony combustion consecutive convulsive cubicle deceptive demonstration dexterity discussion edifice evaporate exposition fissure glossary helium horizontal impromptu intermittent agility annotate architect askew authentic barrage bilateral bisector breaststroke cartography Celsius challenger compassion constrictor corporation cuisine decibel deodorant dialogue documentary electricity eventual falsetto flagrant graffiti heroine hurricane incision inundate alteration anticipate arguable assertion automobile Belgium bilious blackcurrant brioche cartridge census character competent continuous corral cumbersome decorative deplorable diameter dressage elegy exhaustion fastidious frequency guava hilarious illustration infirmary involuntary amateur antonym artery associate aviator beneficial billiards bocce cafeteria catalogue centaur circumference conclusion contraption courteous curiosity decrepit dermatology digestion dystopia embarrass experience ferocity frittata guttural Hillary immediate innuendo Jamaica jamboree malady mercurial monolith nougat optician perceptible pleasurable promulgate regimen retrospective scaffolding simile stethoscope surmount synthetic theorem triangulate unruffled waratah knuckle Malaysia meteorite multicultural oasis orator philosophy plethora quandary rehabilitate rhythm scenario souvenir stoppage sustenance tenacious tomfoolery triceratops upheaval wholegrain luncheon malicious miniature musician observation oxygen piteous porcupine quiche reimburse righteous scoundrel Spielberg strategic Switzerland territorial tournament tricycle vegetarian wrestling luxuriant medication monarch mythical officious Paraguay plateau precipice quokka rejuvenate salamander semibreve squall sucrose symphony tertiary treasurer unanimous vegetation yacht mackerel memoir monochrome niche ominous parallel playwright programming recipe resilient sanitary semifinalist stegosaurus supervisor symptom theatre trepidation unique visibility Yosemite`,
+
+5:`abseiling allegretto anecdotal aspersion cachet catapult cinematography conurbation delicatessen fictitious gargoyle haiku irreversible mathematician mortadella orchestra physiotherapy preferential quadriceps strenuous tortilla wrasse acronym alphanumeric anecdote autonomous camembert catastrophe commentator crevasse ebullient focaccia geriatric inauguration laboratory melodramatic naturopathy oxymoron pistachio prejudice seismology superannuation Vanuatu Zimbabwe aikido ampere antecedent bankruptcy capricious celestial commissioner curriculum egotistical foible gesticulate Indonesia linoleum meringue necessity pandemonium portraiture privilege sirocco superstitious vaudeville zoological algebra amphibious arancini barrister carbohydrate cerebral confectionery cyclamen equilateral fortuitous gnocchi innocuous liquidambar millimetre nemesis peripheral precipitation prodigious solitaire synonym warranty alkali analgesic archetype boisterous Caribbean chromosome conservatorium cynicism euphemism Galileo gratuitous interrogation manuscript monastery Nullarbor perpendicular precocious psychology stalactite temperature wildebeest`
+};
+const LEVEL_NAMES={1:'Worker Bee',2:'Drone Scout',3:'Hive Guard',4:'Royal Knight',5:'Grand Warrior'};
+const LEVELS={};
+for(const k in WORDS){LEVELS[k]=WORDS[k].trim().split(/\s+/);}
+
+/* ============================================================
+   STATE / STORAGE
+   ============================================================ */
+const SKEY='sbw_save_v1';
+let save = load();
+function load(){
+  try{const r=localStorage.getItem(SKEY); if(r) return JSON.parse(r);}catch(e){}
+  return {highScore:0,bestStreak:0,unlocked:{1:true},cleared:{},words:{}};
+}
+function persist(){ try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){} }
+function wordStat(w){
+  if(!save.words[w]) save.words[w]={seen:0,correct:0,wrong:0,wstreak:0,lastWrong:false};
+  return save.words[w];
+}
+function isMastered(w){const s=save.words[w]; return s && s.wstreak>=2;}
+function masteredInLevel(lv){return LEVELS[lv].filter(isMastered).length;}
+function levelTarget(lv){return Math.min(20, Math.ceil(LEVELS[lv].length*0.4));}
+
+/* ============================================================
+   AUDIO — speech + sound effects (all generated, no files)
+   ============================================================ */
+let voices=[], chosenVoice=null, speechPrimed=false;
+const speechOK = ('speechSynthesis' in window);
+function refreshVoices(){
+  if(!speechOK) return;
+  voices = speechSynthesis.getVoices() || [];
+  chosenVoice =
+    voices.find(v=>/en[-_]AU/i.test(v.lang)) ||
+    voices.find(v=>/Karen|Catherine|Lee|Nicky|Australia/i.test(v.name)) ||
+    voices.find(v=>/^en/i.test(v.lang)) || voices[0] || null;
+}
+if(speechOK){ try{speechSynthesis.onvoiceschanged=refreshVoices;}catch(e){} refreshVoices(); }
+
+function flashSpeak(btn){ if(!btn) return; btn.style.transform='scale(1.14)'; setTimeout(()=>{btn.style.transform='';},200); }
+function noVoiceHint(){ const f=$('#feedback'); if(f){ f.className='feedback bad'; f.textContent='🔇 No voice here — open the file in Safari & check the mute switch.'; } }
+
+function speak(text, rate, btn){
+  if(!speechOK){ noVoiceHint(); return; }
+  if(!chosenVoice) refreshVoices();
+  const synth = speechSynthesis;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = chosenVoice ? chosenVoice.lang : 'en-AU';
+  if(chosenVoice) u.voice = chosenVoice;
+  u.rate = rate || 0.92; u.pitch = 1; u.volume = 1;
+  u.onstart = ()=>flashSpeak(btn);
+  // iOS Safari: the FIRST utterance must be spoken with no preceding cancel(),
+  // or the speech engine silently ignores it. After that, cancel()+speak() is fine.
+  if(speechPrimed){
+    try{ if(synth.speaking || synth.pending) synth.cancel(); }catch(e){}
+    try{ synth.speak(u); }catch(e){ setTimeout(()=>{try{synth.speak(u);}catch(_){}} ,60); }
+  } else {
+    try{ synth.speak(u); speechPrimed = true; }catch(e){}
+  }
+}
+
+let actx=null;
+function ac(){
+  if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}
+  if(actx.state==='suspended') actx.resume();
+  return actx;
+}
+function tone(freq,start,dur,type,vol,bendTo){
+  const a=ac(); if(!a) return;
+  const o=a.createOscillator(), g=a.createGain();
+  o.type=type||'triangle';
+  const t0=a.currentTime+start;
+  o.frequency.setValueAtTime(freq,t0);
+  if(bendTo) o.frequency.exponentialRampToValueAtTime(bendTo,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.2,t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(a.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+function sfxCorrect(){
+  const notes=[523.25,659.25,783.99,1046.50];
+  notes.forEach((f,i)=>tone(f,i*0.075,0.18,'triangle',0.28));
+  tone(1567.98,0.30,0.35,'sine',0.14);
+  tone(2093.00,0.36,0.25,'sine',0.08);
+}
+function sfxWrong(){ // sad trombone — wah wah wah waaah
+  tone(233.08,0.00,0.20,'sawtooth',0.20,220.00);
+  tone(207.65,0.22,0.20,'sawtooth',0.20,196.00);
+  tone(185.00,0.44,0.20,'sawtooth',0.20,174.61);
+  tone(164.81,0.66,0.55,'sawtooth',0.22,123.47);
+}
+function sfxTrainWin(){tone(659.25,0,0.12,'triangle',0.22); tone(987.77,0.1,0.2,'triangle',0.2);}
+function sfxLevelUp(){
+  const n=[523.25,659.25,783.99,1046.50,1318.51];
+  n.forEach((f,i)=>tone(f,i*0.09,0.22,'triangle',0.26));
+  tone(1567.98,0.5,0.5,'sine',0.16);
+}
+function unlockAudio(){ ac(); if(speechOK){ try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){} } }
+
+/* ============================================================
+   SENTENCE GENERATOR (spelling-bee style framing)
+   ============================================================ */
+const SENTENCES = {"antler": "A deer shed one antler in our backyard last winter.", "bang": "The balloon popped with a loud bang.", "barn": "The horses sleep inside the old red barn.", "basket": "She filled the basket with fresh apples.", "black": "My cat is black from nose to tail.", "broad": "The river was too broad to swim across.", "cabin": "We stayed in a tiny cabin in the woods.", "chess": "He beat his dad at chess on Sunday.", "chin": "A drop of juice ran down her chin.", "creek": "We caught tadpoles in the shallow creek.", "damper": "Grandma baked a fresh damper over the campfire.", "dance": "They love to dance at every party.", "data": "The scientist saved all the data on her laptop.", "dawn": "The birds start singing at dawn.", "dine": "Tonight we will dine at our favourite cafe.", "fair": "It is only fair to share the lollies equally.", "fate": "The hero could not escape his fate in the story.", "fleet": "A fleet of fishing boats left the harbour.", "fork": "He picked up his fork and started eating.", "France": "We are flying to France for the holidays.", "front": "Wait for me at the front of the school.", "goat": "The goat ate the leaves right off the bush.", "golf": "Dad plays golf every Saturday morning.", "holy": "The temple is a holy place for many people.", "inlet": "The little boat hid inside a quiet inlet.", "jelly": "The red jelly wobbled on the plate.", "left": "Turn left at the next corner.", "lemon": "She squeezed a lemon into her water.", "letter": "I wrote a letter to my best friend.", "lime": "A slice of lime made the drink taste fresh.", "mail": "The postman delivered our mail this morning.", "marble": "He rolled a shiny blue marble across the floor.", "match": "Strike the match carefully to light the candle.", "meat": "The lion tore into the chunk of meat.", "mince": "Mum cooked mince for the spaghetti sauce.", "mint": "A leaf of mint made the lemonade smell lovely.", "monster": "A friendly monster lived under the bed in her dream.", "mood": "He was in a happy mood after winning.", "netball": "Our team won the netball game by two goals.", "Norway": "They went skiing in the mountains of Norway.", "orbit": "The moon stays in orbit around the Earth.", "pain": "She felt a sharp pain in her ankle.", "paint": "Let us paint the fence a bright blue.", "part": "He played the part of a king in the play.", "party": "We had a huge party for her birthday.", "path": "Follow the path through the park.", "Peru": "Llamas live high in the hills of Peru.", "plate": "Put your dinner on a clean plate.", "plot": "The plot of the book had a surprise ending.", "point": "Use a pencil with a sharp point.", "power": "Wind can give us power for our homes.", "prove": "He wanted to prove that he was right.", "puck": "The player slapped the puck into the net.", "race": "She won the running race at school.", "rare": "A four-leaf clover is very rare.", "rash": "He got an itchy rash from the grass.", "real": "Is that a real diamond or a fake one?", "reap": "Farmers reap the wheat at the end of summer.", "record": "They tried to break the world record for skipping.", "royal": "The royal family waved from the balcony.", "ruler": "Measure the line with a ruler.", "salad": "We made a green salad for lunch.", "sale": "The toy was half price in the big sale.", "scale": "He weighed the puppy on the kitchen scale.", "scar": "The brave knight had a scar on his arm.", "setting": "The story has a spooky castle setting.", "shake": "Shake the bottle before you pour it.", "sharp": "Be careful, that knife is very sharp.", "sheep": "The sheep grazed quietly in the field.", "shine": "The stars shine brightly at night.", "shoe": "He tied the lace on his left shoe.", "since": "I have not seen her since Monday.", "skill": "Juggling takes a lot of skill.", "skim": "Watch the flat stone skim across the lake.", "sky": "Not a single cloud was in the sky.", "smile": "A big smile spread across her face.", "snore": "Dad began to snore in his armchair.", "snow": "The children played in the fresh snow.", "soil": "Plant the seeds in soft, dark soil.", "solo": "She sang a solo in the school concert.", "song": "They sang a happy song around the fire.", "space": "Astronauts float around in space.", "spider": "A spider spun a web in the corner.", "spine": "A book's pages are joined along its spine.", "spoon": "Stir your tea with a spoon.", "stage": "The dancers stepped onto the stage.", "stamp": "She stuck a stamp on the envelope.", "start": "We will start the game at noon.", "steel": "The bridge is built from strong steel.", "storm": "A loud storm kept us awake all night.", "story": "Grandpa told us a story before bed.", "strum": "He likes to strum his guitar after school.", "sumo": "The two sumo wrestlers pushed with all their might.", "swag": "The swagman rolled up his swag and walked on.", "tact": "She told him the bad news with great tact.", "tail": "The dog wagged its tail with joy.", "talent": "She has a real talent for painting.", "team": "Our team practises every Tuesday.", "throw": "Throw the ball back to me.", "thunder": "The thunder rumbled after the lightning.", "tide": "We built a sandcastle before the tide came in.", "title": "What is the title of your favourite book?", "tone": "She spoke in a gentle tone.", "total": "Add the numbers to find the total.", "tower": "We climbed to the top of the tall tower.", "track": "The runners lined up on the track.", "trust": "You can always trust your good friends.", "unit": "A metre is a unit of length.", "vase": "She put the roses in a glass vase.", "vine": "Grapes grow on a twisting vine.", "volt": "A volt is a way to measure electricity.", "wait": "Please wait for me by the gate.", "wash": "Wash your hands before dinner.", "weak": "He felt weak after being sick.", "wild": "Wild horses galloped across the plain.", "wire": "A copper wire carried the electricity.", "wok": "She fried the noodles in a hot wok.", "worm": "A worm wriggled through the wet soil.", "yelp": "The puppy gave a little yelp of surprise.", "yoga": "Mum does yoga to stay calm and stretchy.", "young": "The young chicks followed the hen.", "zest": "He added the zest of an orange to the cake.", "ahead": "Look ahead and watch where you are going.", "allow": "My parents allow me to stay up late on Fridays.", "approval": "She nodded her approval of the plan.", "astound": "The magician's trick will astound the crowd.", "backstroke": "He swam the whole lap doing backstroke.", "bashful": "The bashful boy hid behind his mum.", "Brazil": "The football team from Brazil is famous.", "canal": "Boats glide slowly along the canal.", "cavern": "Bats hung from the roof of the dark cavern.", "concave": "A spoon has a concave, curved-in shape.", "creative": "She has a creative way of telling stories.", "delta": "The river spreads into a wide delta near the sea.", "dual": "The road has a dual carriageway with two lanes each way.", "enjoy": "I really enjoy reading on rainy days.", "flour": "Mix the flour with water to make dough.", "funnel": "Pour the oil through a funnel so it does not spill.", "gradient": "The steep gradient made the hill hard to climb.", "highlight": "The fireworks were the highlight of the night.", "inferno": "In the story the dragon's cave was a fiery inferno.", "kiln": "The clay pots were baked in a hot kiln.", "Lawson": "We read a poem by Henry Lawson at school.", "litre": "She drank a whole litre of water after the run.", "marine": "A dolphin is a clever marine animal.", "moat": "A deep moat surrounded the castle.", "nature": "We learn about nature on our bush walks.", "nuzzle": "The foal likes to nuzzle its mother.", "aide": "The mayor's aide carried all the papers.", "already": "I have already finished my homework.", "apricot": "She ate a sweet, juicy apricot.", "astray": "The little lamb wandered astray from the flock.", "balance": "Try to balance on one foot.", "beneath": "A treasure was buried beneath the old tree.", "brolga": "A graceful brolga danced in the wetland.", "canoe": "We paddled the canoe across the lake.", "cherry": "He picked a ripe red cherry from the tree.", "cosmos": "Stars and planets fill the vast cosmos.", "curfew": "We must be home before our curfew at eight.", "depth": "The diver measured the depth of the pool.", "duchess": "The duchess wore a sparkling crown.", "famine": "Many crops failed during the long famine.", "fluent": "She is fluent in both English and French.", "furtive": "He took a furtive glance over his shoulder.", "Greece": "We saw ancient ruins on our trip to Greece.", "history": "We learn about the past in history class.", "intersect": "The two roads intersect near the shops.", "kneel": "She had to kneel down to tie her shoe.", "leech": "A leech stuck to his leg in the pond.", "loyal": "A dog is a loyal friend.", "massive": "A massive whale swam past our boat.", "motion": "The rocking motion of the boat made me sleepy.", "navigate": "Sailors use stars to navigate at sea.", "oblong": "The table top was an oblong shape.", "absent": "Three students were absent with the flu.", "aircraft": "A huge aircraft roared down the runway.", "amaze": "Her clever idea will amaze the teacher.", "argue": "Try not to argue with your little brother.", "atoll": "Palm trees grew on the tiny coral atoll.", "bamboo": "Pandas love to munch on bamboo.", "bilby": "The bilby has long ears and digs deep burrows.", "burrow": "The rabbit dug a cosy burrow underground.", "canyon": "We hiked along the edge of the deep canyon.", "clef": "The music teacher drew a treble clef on the board.", "cosplay": "She wore a cosplay costume of her favourite hero.", "custom": "It is our family custom to eat pancakes on Sundays.", "describe": "Can you describe what the puppy looked like?", "elude": "The clever fox managed to elude the farmer.", "ferret": "The ferret slipped down the rabbit hole.", "fourteen": "There are fourteen days in two weeks.", "galley": "The cook prepared meals in the ship's galley.", "growth": "We measured the plant's growth each week.", "hobby": "Collecting stamps is her favourite hobby.", "island": "A single palm tree grew on the small island.", "landfill": "Old rubbish is buried at the landfill.", "leeway": "Please give me a little leeway to finish the job.", "magma": "Hot magma bubbles deep below a volcano.", "measure": "Use a tape to measure the room.", "movement": "The dancer's movement was smooth and graceful.", "Newton": "Isaac Newton studied how gravity works.", "onion": "Chopping an onion made her eyes water.", "afford": "We could not afford the most expensive toy.", "Aldrin": "Buzz Aldrin walked on the moon in 1969.", "another": "May I have another biscuit, please?", "arrow": "He shot the arrow at the target.", "author": "She is the author of many funny books.", "barren": "Almost nothing grows in the barren desert.", "billycart": "They raced the homemade billycart down the hill.", "bushfire": "The firefighters worked hard to stop the bushfire.", "cardboard": "We built a fort out of a cardboard box.", "coda": "The song ended with a quiet coda.", "cotton": "The soft shirt was made from cotton.", "database": "All the names are stored in a computer database.", "desert": "Camels can travel far across the hot desert.", "emerald": "The ring held a bright green emerald.", "firebreak": "The rangers cleared a firebreak to slow the flames.", "frantic": "She made a frantic search for her lost keys.", "garbage": "Please take the garbage out to the bin.", "harness": "The climber clipped the rope to her harness.", "human": "A human has two arms and two legs.", "janitor": "The janitor sweeps the school hall each evening.", "landscape": "The painting showed a peaceful country landscape.", "lethal": "In the game, the dragon's flame was lethal to the knights.", "mammal": "A whale is a mammal, not a fish.", "miso": "We had warm miso soup before dinner.", "mulga": "A hardy mulga tree grew in the dry outback.", "nickname": "His nickname at footy is Speedy.", "opera": "The singer performed in a grand opera.", "afraid": "She is a little afraid of the dark.", "alien": "The film was about a friendly alien from space.", "appeal": "The charity made an appeal for warm blankets.", "Asia": "China is the biggest country in Asia.", "awful": "The medicine had an awful taste.", "baseball": "He hit the baseball over the fence.", "bombard": "The kids bombard their uncle with questions.", "cadet": "The young cadet marched proudly in line.", "casting": "The director is casting actors for the new play.", "compass": "A compass needle always points north.", "coupon": "Mum used a coupon to save money at the shop.", "deduce": "From the muddy paw prints we could deduce a dog had passed.", "downscale": "They decided to downscale the party to just family.", "engulf": "Floodwater began to engulf the low field.", "fireworks": "Bright fireworks lit up the New Year sky.", "fruit": "An apple is my favourite fruit.", "garment": "She sewed a warm winter garment.", "heyday": "In its heyday the old theatre was always full.", "India": "The Taj Mahal is a famous building in India.", "kettle": "Put the kettle on for a cup of tea.", "landslide": "Heavy rain caused a landslide on the mountain road.", "limestone": "The caves were carved out of soft limestone.", "mania": "There was a mania for collecting those cards at school.", "missile": "The toy rocket shot up like a tiny missile.", "myth": "The story of the unicorn is just a myth.", "nostril": "A horse can flare each nostril when it snorts.", "password": "Keep your computer password a secret.", "peevish": "The tired toddler grew peevish before his nap.", "pillow": "She rested her head on a soft pillow.", "prompt": "Please be prompt and arrive on time.", "quiver": "The cold made his bottom lip quiver.", "require": "Plants require water and sunlight to grow.", "saga": "The book tells the long saga of a brave family.", "scarlet": "The rose was a deep scarlet red.", "service": "The waiter gave us friendly service.", "sonar": "A submarine uses sonar to find its way.", "stanza": "The poem had four lines in each stanza.", "style": "She has a colourful style of dressing.", "survey": "We did a survey to find everyone's favourite food.", "talon": "The eagle gripped the branch with one talon.", "tardy": "Do not be tardy for the morning bell.", "terminal": "We waited at the airport terminal for our flight.", "tiara": "The princess wore a glittering tiara.", "trapdoor": "A secret trapdoor opened in the floor.", "tundra": "Few trees grow on the frozen tundra.", "upset": "He was upset when he dropped his ice cream.", "vessel": "The sailing vessel crossed the wide ocean.", "vital": "Water is vital for staying alive.", "wetsuit": "The surfer zipped up her warm wetsuit.", "wily": "The wily fox tricked the hungry crow.", "wishful": "Hoping to fly is just wishful thinking.", "pepper": "She added a pinch of pepper to the soup.", "planet": "Mars is a red planet in our solar system.", "propel": "Big paddles propel the boat forward.", "raincoat": "Wear your raincoat, it is pouring outside.", "rissole": "We had a tasty beef rissole for dinner.", "sailor": "The sailor climbed the mast of the ship.", "scene": "The opening scene of the play was funny.", "skiff": "They rowed the little skiff to shore.", "source": "A spring is the source of the river.", "statue": "A marble statue stood in the garden.", "sublime": "The sunset over the sea was simply sublime.", "suture": "The doctor used a suture to close the small cut.", "tangle": "The kitten got into a tangle of wool.", "tempo": "The drummer set a fast tempo for the song.", "thicket": "A rabbit hid deep in the thorny thicket.", "Tonga": "The islands of Tonga lie in the Pacific Ocean.", "travel": "We love to travel during the summer break.", "underdog": "Everyone cheered for the underdog team to win.", "useless": "A broken umbrella is useless in the rain.", "victor": "The victor held the trophy high.", "voice": "She sang in a clear, sweet voice.", "whale": "A blue whale is the largest animal on Earth.", "windmill": "The windmill spun fast in the strong breeze.", "wonderful": "We had a wonderful day at the beach.", "pickle": "He likes a crunchy pickle in his sandwich.", "pontoon": "We jumped off the floating pontoon into the lake.", "puppet": "She made a sock puppet with button eyes.", "ramen": "We slurped hot bowls of ramen for lunch.", "ritual": "Brushing teeth before bed is a nightly ritual.", "Samoa": "Coconut palms line the beaches of Samoa.", "semitone": "Two notes a semitone apart sound very close.", "slather": "Slather plenty of sunscreen on before the beach.", "sprint": "She had to sprint to catch the bus.", "stifling": "The crowded room felt hot and stifling.", "sugar": "Add a spoon of sugar to your porridge.", "Sweden": "Many tall pine forests grow in Sweden.", "tango": "They danced the tango at the show.", "tendon": "He stretched a tendon while running.", "thirsty": "After the game we were very thirsty.", "topic": "Our topic this week is rainforests.", "trek": "We went on a long trek through the hills.", "unite": "The teams will unite to clean up the park.", "vacate": "Please vacate the room when the bell rings.", "villa": "They rented a sunny villa by the sea.", "volume": "Turn down the volume on the television.", "wheel": "The bike's front wheel was bent.", "windpipe": "Air travels to your lungs through your windpipe.", "woodwind": "A flute is a woodwind instrument.", "picnic": "We had a picnic on the grass by the river.", "practical": "A torch is a practical thing to take camping.", "quickly": "Run quickly or we will miss the train.", "refresh": "A cool drink will refresh you after sport.", "rudder": "The boat is steered with its rudder.", "Saturn": "Saturn is the planet with the beautiful rings.", "sermon": "The crowd listened quietly to the sermon.", "sleet": "Cold sleet fell as we walked home.", "squirt": "Give the plant a squirt of water.", "stork": "A stork built its nest on the tall chimney.", "suggest": "Can you suggest a good book to read?", "swimming": "We are going swimming at the pool today.", "tangy": "The lemon sauce had a tangy taste.", "tennis": "They played a long game of tennis.", "thought": "She had a clever thought about the puzzle.", "torment": "Mosquitoes torment us on warm summer nights.", "trinket": "He bought a small trinket from the market.", "unseemly": "Pushing in line is rather unseemly.", "vampire": "He dressed as a vampire for the party.", "viola": "She plays the viola in the school orchestra.", "wardrobe": "Hang your coat in the wardrobe.", "whine": "Try not to whine when you are tired.", "windsurf": "On windy days they windsurf across the bay.", "wrist": "She wore a bright band around her wrist.", "picture": "He drew a picture of his family.", "promise": "I promise to feed the cat every day.", "quirk": "Humming while she works is her little quirk.", "relief": "It was a relief to find the lost puppy.", "rugby": "They watched a thrilling game of rugby.", "scandal": "The cheating caused a big scandal at the club.", "serum": "The doctor gave the patient a healing serum.", "sneeze": "The dust made him sneeze loudly.", "stadium": "The football stadium was packed with fans.", "strange": "A strange noise came from the attic.", "sullen": "He gave a sullen frown when told to tidy up.", "tadpole": "A tadpole will grow into a frog.", "tantrum": "The toddler threw a tantrum in the shop.", "tepid": "The bath water was only tepid, not hot.", "thousand": "A thousand people came to the festival.", "translate": "She can translate the words into Spanish.", "trite": "The ending of the film felt rather trite.", "untidy": "His desk was messy and untidy.", "Venus": "Venus is the brightest planet in our sky.", "virtue": "Patience is a useful virtue.", "weapon": "The knight's only weapon was a wooden sword.", "width": "Measure the width of the doorway.", "wingspan": "The eagle has an enormous wingspan.", "yeast": "Bread needs yeast to rise.", "abacus": "She counted the beads on the wooden abacus.", "abyss": "The cliff dropped into a dark abyss.", "acre": "The farmer planted corn on every acre.", "adverse": "The race went ahead despite the adverse weather.", "alphabet": "The English alphabet has twenty-six letters.", "antelope": "A swift antelope leapt across the plain.", "appoint": "The class will appoint a new captain today.", "artichoke": "She cooked a green artichoke for dinner.", "astute": "The astute detective spotted the tiny clue.", "auditor": "An auditor checked all the company's numbers.", "ballad": "The singer played a slow, sad ballad.", "beautiful": "The garden was full of beautiful flowers.", "blustery": "It was a cold and blustery winter day.", "buffalo": "A herd of buffalo crossed the river.", "cameo": "She had a tiny cameo role in the movie.", "caution": "Cross the busy road with caution.", "certificate": "He won a certificate for excellent reading.", "chocolate": "She melted some chocolate for the cake.", "coincide": "Her birthday will coincide with the holidays.", "complaint": "He made a complaint about the cold soup.", "congeal": "The gravy began to congeal as it cooled.", "current": "A strong current pulled the boat downstream.", "decipher": "Can you decipher this secret message?", "diligent": "She is a diligent worker who never gives up.", "Einstein": "Albert Einstein was a brilliant scientist.", "festival": "We danced at the music festival all day.", "formula": "The scientist wrote a chemical formula on the board.", "ability": "She has the ability to solve hard puzzles.", "accept": "Please accept this gift with thanks.", "acrobat": "The acrobat balanced on a high wire.", "agitated": "The dog became agitated during the storm.", "altitude": "The plane climbed to a great altitude.", "antihero": "The story's antihero was grumpy but brave.", "arduous": "The climb up the mountain was arduous.", "ashen": "His face turned ashen when he heard the news.", "atmosphere": "The party had a happy atmosphere.", "Austria": "They went skiing in the mountains of Austria.", "ballet": "She practised her ballet steps each afternoon.", "befuddle": "The tricky riddle began to befuddle him.", "bothersome": "The buzzing fly was very bothersome.", "buoy": "A red buoy bobbed in the waves.", "canopy": "Monkeys swung through the forest canopy.", "ceiling": "A spider crawled across the ceiling.", "chaos": "There was chaos when the lights went out.", "chopsticks": "He ate his noodles with chopsticks.", "colleague": "Mum had lunch with a colleague from work.", "composure": "She kept her composure during the test.", "continent": "Africa is a huge continent.", "curtail": "Rain will curtail our day at the park.", "delicious": "The warm pie smelled delicious.", "divisible": "Ten is divisible by both two and five.", "emporium": "The toy emporium was full of wonders.", "feud": "The two families ended their long feud.", "fortify": "Soldiers worked to fortify the old castle.", "abolish": "They voted to abolish the silly rule.", "access": "Use your card to access the building.", "activity": "Swimming is my favourite activity.", "ailment": "A cold is a common winter ailment.", "ambition": "Her ambition is to become an astronaut.", "antivirus": "Install antivirus software to protect your computer.", "arena": "The crowd filled the huge sports arena.", "assign": "The teacher will assign the homework tonight.", "attempt": "She made a brave attempt to climb the wall.", "aversion": "He has a strong aversion to spiders.", "bandicoot": "A little bandicoot scurried through the garden at night.", "belated": "He sent a belated birthday card a week late.", "bounty": "The harvest gave us a bounty of vegetables.", "cabana": "We changed into our swimmers in the beach cabana.", "carriage": "The horse pulled a wooden carriage.", "celebrate": "We celebrate New Year with fireworks.", "charades": "We played charades at the party.", "chortle": "The funny joke made her chortle.", "comparable": "The two phones are comparable in price.", "compulsive": "He has a compulsive habit of tidying his desk.", "coriander": "She sprinkled fresh coriander on the curry.", "cycling": "We went cycling along the river path.", "deluge": "A sudden deluge of rain soaked the picnic.", "docile": "The old pony was gentle and docile.", "Europe": "France and Italy are countries in Europe.", "floe": "A seal rested on the floating ice floe.", "frolic": "The lambs frolic in the spring meadow.", "absolute": "She had absolute faith in her team.", "accomplish": "With hard work you can accomplish your goals.", "address": "Write your address on the envelope.", "alibi": "The suspect had a solid alibi for that night.", "animated": "The class became animated during the fun game.", "apology": "He wrote an apology for being late.", "argument": "They had a short argument over the game.", "astonish": "The huge cake will astonish the birthday girl.", "attire": "Smart attire is needed for the concert.", "axle": "The wheel spins around on its axle.", "baton": "The runner passed the baton to her teammate.", "benign": "The doctor said the lump was benign and harmless.", "Brahms": "We listened to a lullaby by Brahms.", "Cairo": "The pyramids stand near the city of Cairo.", "casserole": "Mum baked a warm chicken casserole.", "cereal": "He poured milk over his breakfast cereal.", "chariot": "The hero rode a golden chariot.", "cockatoo": "A noisy cockatoo squawked in the gum tree.", "compelling": "The book told a compelling story.", "concept": "The teacher explained the concept of gravity.", "crockery": "She washed the crockery after dinner.", "Daintree": "The Daintree is an ancient rainforest in Australia.", "destitute": "The charity helps families who are destitute.", "drought": "The long drought dried up the dams.", "exercise": "Running is good exercise for your heart.", "forfeit": "If they miss the game they will forfeit the match.", "gaiety": "The festival was full of music and gaiety.", "absolve": "The judge chose to absolve the man of blame.", "ache": "His muscles began to ache after the long run.", "adept": "She is adept at solving tricky maths problems.", "alley": "A cat slipped down the narrow alley.", "announce": "They will announce the winner after lunch.", "appetite": "All that running gave him a big appetite.", "arrange": "Let us arrange the chairs in a circle.", "astronaut": "The astronaut floated inside the space station.", "auburn": "She tied back her long auburn hair.", "badger": "A badger dug its den beneath the hedge.", "beacon": "The lighthouse beacon guided the ships home.", "billabong": "Ducks paddled across the still billabong.", "breathe": "Take a deep breath and breathe slowly.", "callus": "Hard work gave him a callus on his hand.", "casual": "He wore casual clothes to the park.", "certainty": "She answered with complete certainty.", "chlorine": "The pool smelled strongly of chlorine.", "cocoon": "The caterpillar spun a silky cocoon.", "competitor": "Every competitor lined up for the race.", "condemn": "The judge will condemn the crime, not the person.", "Curie": "Marie Curie discovered new elements in science.", "decimal": "A half can be written as the decimal nought point five.", "dilemma": "She faced a tricky dilemma about which path to take.", "economical": "A small car is economical on fuel.", "faculty": "The whole faculty of teachers met after school.", "forgery": "The painting turned out to be a clever forgery.", "galaxy": "Our sun is one star in a huge galaxy.", "gaudy": "The clown wore a gaudy, brightly coloured suit.", "gourmet": "The chef made a fancy gourmet meal.", "hopscotch": "They drew a hopscotch grid with chalk.", "infectious": "Her laughter was warm and infectious.", "insincere": "His apology sounded insincere and fake.", "isle": "They sailed to a tiny green isle.", "journal": "She writes in her journal every night.", "knoll": "We sat on a grassy knoll to watch the sunset.", "lectern": "The speaker stood at the wooden lectern.", "loathsome": "The swamp had a loathsome, rotten smell.", "lycra": "The cyclist wore tight lycra shorts.", "margarine": "She spread margarine on the warm toast.", "medley": "The band played a medley of happy tunes.", "microscope": "We looked at the cells under a microscope.", "mosquito": "A mosquito buzzed around my ear all night.", "Nepal": "Mount Everest rises high in Nepal.", "oblivion": "The old song faded into oblivion.", "operator": "The lift operator pressed the top button.", "pancreas": "The pancreas helps your body break down food.", "patience": "Fishing takes a lot of patience.", "petition": "They signed a petition to save the park.", "plausible": "His excuse was just barely plausible.", "polyester": "The jacket was made from light polyester.", "premature": "The decision felt a little premature.", "promotion": "Dad got a promotion to a bigger job.", "provision": "They packed every provision needed for the trip.", "quadrant": "The graph is split into four parts, one in each quadrant.", "quibble": "Let us not quibble over a small mistake.", "ratio": "Mix the paint in a ratio of two to one.", "regatta": "Sailboats raced in the harbour regatta.", "genial": "Our genial neighbour always says hello.", "hammock": "He swung gently in the shady hammock.", "horizon": "The sun dipped below the horizon.", "infinite": "Space seems to stretch on, almost infinite.", "insipid": "The watery soup tasted bland and insipid.", "italics": "The important word was printed in italics.", "Kakadu": "Crocodiles live in the rivers of Kakadu.", "lamington": "She rolled the cake in coconut to make a lamington.", "legume": "A pea is a kind of legume.", "loch": "A monster is said to live in the Scottish loch.", "lyrics": "He learned the lyrics to the new song.", "maritime": "The town has a long maritime history of sailing.", "melody": "The flute played a sweet melody.", "minim": "A minim is a note held for two beats.", "museum": "We saw dinosaur bones at the museum.", "nocturnal": "Owls are nocturnal and hunt at night.", "obsolete": "Old floppy disks are now obsolete.", "ordinary": "It was just an ordinary Tuesday.", "pandemic": "Doctors worked very hard during the pandemic.", "penguin": "A penguin waddled across the icy shore.", "photograph": "She took a photograph of the rainbow.", "podiatry": "A podiatry clinic looks after sore feet.", "polygon": "A hexagon is a six-sided polygon.", "premier": "The premier opened the new hospital.", "propagate": "Gardeners propagate plants from small cuttings.", "proximity": "The shops are in close proximity to our home.", "quadruple": "The crowd will quadruple by the afternoon.", "quill": "Long ago people wrote with a feather quill.", "receive": "Did you receive my letter?", "rehearse": "The cast will rehearse the play tonight.", "genre": "Adventure is my favourite genre of book.", "handicraft": "She sells her handicraft at the market.", "ignorant": "He was ignorant of the new rule.", "influenza": "She caught influenza and stayed home in bed.", "integrity": "A good leader acts with integrity.", "jaguar": "A spotted jaguar prowled through the jungle.", "karate": "He earned a yellow belt in karate.", "language": "Spanish is a beautiful language.", "levitate": "The magician seemed to levitate above the stage.", "logical": "She gave a clear, logical answer.", "magazine": "He read a comic magazine on the bus.", "maximum": "The lift can hold a maximum of eight people.", "merciless": "The midday sun was hot and merciless.", "mischief": "The kittens got into all sorts of mischief.", "naughty": "The naughty puppy chewed a slipper.", "noticeable": "There was a noticeable change in the weather.", "occupant": "Every occupant of the house got out safely.", "ostrich": "An ostrich can run very fast.", "paradise": "The sunny island felt like paradise.", "persuade": "She tried to persuade her dad to buy a dog.", "pianist": "The pianist played a lovely tune.", "poison": "Some berries contain poison, so never eat them.", "pompous": "The pompous man boasted about his big house.", "presume": "I presume you have finished your lunch.", "proportion": "A small proportion of the class wears glasses.", "pungent": "The cheese had a pungent, strong smell.", "quaff": "The thirsty knight will quaff a mug of water.", "rainforest": "Tall ferns grow in the damp rainforest.", "reconcile": "The friends were able to reconcile after their fight.", "reindeer": "A reindeer pulled the sleigh through the snow.", "geology": "In geology we study rocks and the earth.", "harmonica": "He played a tune on his harmonica.", "impediment": "A stutter can be a speech impediment.", "ingredient": "Flour is the main ingredient in bread.", "intercept": "The player ran to intercept the pass.", "jasmine": "The jasmine flowers smelled sweet at night.", "kitchen": "Mum baked cookies in the kitchen.", "languish": "The plant began to languish without water.", "liberal": "She gave a liberal helping of sauce.", "lorikeet": "A bright lorikeet sipped nectar from the flower.", "magistrate": "The magistrate listened carefully in court.", "meagre": "They shared a meagre meal of bread and cheese.", "merriment": "The party was full of music and merriment.", "mobility": "A walking stick helps with his mobility.", "negligent": "The driver was negligent and forgot to stop.", "notional": "The plan was only notional, not real yet.", "octave": "She sang the same note one octave higher.", "ozone": "The ozone layer protects us from the sun.", "parasite": "A flea is a tiny parasite on a dog.", "pertinent": "She asked a pertinent question about the plan.", "pilgrim": "A pilgrim walked many miles to the holy city.", "political": "The two parties held a political debate.", "porridge": "He ate warm porridge for breakfast.", "probable": "Rain is probable later this afternoon.", "protocol": "Follow the safety protocol in the science lab.", "punnet": "She bought a punnet of fresh strawberries.", "qualified": "The qualified nurse bandaged the cut.", "rampant": "Weeds grew rampant all over the garden.", "recuperate": "He needs to rest and recuperate after the flu.", "replica": "The model is a tiny replica of a real ship.", "glacier": "A huge glacier slid slowly down the valley.", "hertz": "Sound waves are counted in units called hertz.", "incongruous": "A snowman looked incongruous on the warm beach.", "innocent": "The smiling puppy looked completely innocent.", "intrigue": "The mystery story was full of intrigue.", "jocular": "Our jocular uncle is always cracking jokes.", "knight": "The brave knight rescued the lost child.", "lattice": "Roses climbed up the wooden lattice.", "lightning": "A flash of lightning lit up the sky.", "luggage": "They loaded the luggage into the car.", "mannerism": "Tapping his foot is a funny little mannerism.", "meditate": "She likes to meditate quietly each morning.", "Mexico": "Tacos are a popular food in Mexico.", "monsoon": "Heavy monsoon rains flooded the fields.", "negotiate": "The two sides will negotiate a fair deal.", "nucleus": "The nucleus sits at the centre of the cell.", "ogre": "A grumpy ogre guarded the bridge in the tale.", "pagoda": "We visited a tall pagoda in the park.", "pathetic": "The drooping plant looked rather pathetic.", "perturbed": "She seemed perturbed by the strange noise.", "platoon": "The platoon of soldiers marched in step.", "pollinate": "Bees pollinate the flowers in the orchard.", "precede": "A flash of lightning will precede the thunder.", "problematic": "The flat tyre was very problematic.", "prototype": "The team built a prototype of the new robot.", "pursuit": "The dog took off in pursuit of the ball.", "quell": "The teacher tried to quell the noisy class.", "ramshackle": "They found a ramshackle old hut in the woods.", "reference": "She used a dictionary as a reference.", "research": "Scientists do research to learn new things.", "resonate": "The deep gong began to resonate through the hall.", "salmon": "A pink salmon leapt up the waterfall.", "serial": "The story was told as a weekly serial.", "skeleton": "We studied a model human skeleton.", "squawk": "The parrot let out a loud squawk.", "tangent": "Her story went off on a funny tangent.", "tranquil": "The lake was calm and tranquil at dawn.", "vanilla": "She chose a scoop of vanilla ice cream.", "watermelon": "We ate juicy slices of watermelon in the sun.", "responsible": "A pet owner must be responsible.", "satire": "The cartoon was a clever piece of satire.", "shroud": "A thick mist began to shroud the hills.", "sluggish": "He felt sluggish after the big lunch.", "squelch": "Our boots squelch through the muddy field.", "tangible": "The plan needs tangible, real results.", "trilogy": "She read all three books in the trilogy.", "vegetable": "A carrot is my favourite vegetable.", "reunion": "The whole family came to the reunion.", "scorpion": "A scorpion has a curled, stinging tail.", "signature": "Please add your signature at the bottom.", "snorkel": "She wore a snorkel to watch the fish.", "squirrel": "A squirrel buried a nut beneath the tree.", "tedious": "Copying the long list was tedious work.", "tuition": "He has extra maths tuition after school.", "vitamin": "Oranges are full of vitamin C.", "rhombus": "A rhombus is a shape with four equal sides.", "semester": "We have exams at the end of the semester.", "simulcast": "The match was a simulcast on radio and television.", "soccer": "They kicked the soccer ball around the oval.", "sumptuous": "The feast was a sumptuous spread of food.", "texture": "The rock had a rough texture.", "uninspired": "His drawing looked dull and uninspired.", "Vivaldi": "Vivaldi wrote music about the four seasons.", "rummage": "He had a rummage through the toy box.", "serenade": "The musician sang a gentle serenade.", "skateboard": "She zoomed down the ramp on her skateboard.", "specimen": "The museum had a rare beetle specimen.", "sympathy": "She felt sympathy for the lost kitten.", "tragedy": "The sad play ended in tragedy.", "universe": "There are billions of stars in the universe.", "volcano": "Hot lava poured from the volcano.", "ambulance": "The ambulance rushed the patient to hospital.", "application": "She filled in an application to join the club.", "arthritis": "Grandma's arthritis makes her knees sore.", "attraction": "The roller coaster is the park's main attraction.", "bacteria": "Tiny bacteria can live almost anywhere.", "besiege": "Fans began to besiege the singer for autographs.", "biodiverse": "The reef is a rich, biodiverse habitat.", "botanical": "We wandered through the botanical gardens.", "caldera": "The volcano left a huge caldera behind.", "cathedral": "The old cathedral has tall stained-glass windows.", "centenary": "The town held a party for its centenary.", "circumvent": "They found a path to circumvent the flooded road.", "congregation": "The whole congregation sang together.", "controversy": "The new rule caused a lot of controversy.", "critique": "The teacher gave a helpful critique of her story.", "dandelion": "He blew the seeds off a fluffy dandelion.", "delectable": "The bakery sold delectable little cakes.", "deteriorate": "The weather began to deteriorate by evening.", "diplomacy": "The leaders solved the problem with diplomacy.", "ecstasy": "She jumped with ecstasy when she won.", "entertainment": "The clowns were great entertainment.", "experiment": "We did a fun science experiment with bubbles.", "finicky": "The finicky cat will only eat one brand of food.", "generation": "My grandparents are from an older generation.", "heavyweight": "The heavyweight boxer was huge and strong.", "Himalayas": "The Himalayas are the tallest mountains on Earth.", "imperial": "The imperial palace was grand and golden.", "instalment": "She paid for the bike in one instalment each month.", "adventurous": "The adventurous girl loved to explore caves.", "anchovy": "He put a salty anchovy on his pizza.", "apprehend": "The police were able to apprehend the thief.", "ascent": "The ascent up the cliff was slow but safe.", "audible": "Her whisper was barely audible.", "barometer": "The barometer showed that rain was coming.", "biased": "A fair judge should never be biased.", "biscotti": "We dipped crunchy biscotti in our milk.", "boysenberry": "She spread boysenberry jam on her toast.", "camellia": "A pink camellia bloomed by the gate.", "celery": "He crunched on a stick of celery.", "ceremony": "The school held a ceremony to give out awards.", "combustion": "A car engine works by the combustion of fuel.", "consecutive": "She won three consecutive games in a row.", "convulsive": "The puppy gave a convulsive shiver in the cold.", "cubicle": "He hung his bag in the changing cubicle.", "deceptive": "The calm sea was deceptive and quite deep.", "demonstration": "The chef gave a cooking demonstration.", "dexterity": "Playing the piano takes great dexterity.", "discussion": "We had a lively discussion about the book.", "edifice": "The town hall is a grand old edifice.", "evaporate": "Puddles evaporate quickly in the sun.", "exposition": "The museum held an exposition of new inventions.", "fissure": "A narrow fissure split the rocky cliff.", "glossary": "Look up the hard word in the glossary.", "helium": "The balloon floated because it was full of helium.", "horizontal": "She drew a straight horizontal line.", "impromptu": "They put on an impromptu concert in the lounge.", "intermittent": "There was intermittent rain all afternoon.", "agility": "A cat moves with great agility.", "annotate": "The teacher asked us to annotate the poem.", "architect": "The architect designed a curvy new library.", "askew": "The picture hung crooked and askew.", "authentic": "The shop sells authentic Italian pasta.", "barrage": "She faced a barrage of tricky questions.", "bilateral": "A butterfly has bilateral, matching wings.", "bisector": "The line is a bisector that splits the angle in two.", "breaststroke": "He swam slowly using breaststroke.", "cartography": "Cartography is the art of making maps.", "Celsius": "Water boils at one hundred degrees Celsius.", "challenger": "The challenger tried to beat the champion.", "compassion": "She showed great compassion for the stray dog.", "constrictor": "A boa constrictor squeezes its prey.", "corporation": "A big corporation built the new factory.", "cuisine": "We love the spicy cuisine of Thailand.", "decibel": "The decibel meter showed how loud the music was.", "deodorant": "He sprayed some deodorant after sport.", "dialogue": "The two friends had a funny dialogue in the play.", "documentary": "We watched a documentary about whales.", "electricity": "The storm cut off our electricity.", "eventual": "Her hard work led to eventual success.", "falsetto": "The singer hit the high notes in a falsetto voice.", "flagrant": "Pushing in was a flagrant breaking of the rules.", "graffiti": "Colourful graffiti covered the old wall.", "heroine": "The brave heroine saved the village.", "hurricane": "The hurricane tore branches from the trees.", "incision": "The surgeon made a tiny, careful incision.", "inundate": "Heavy rain will inundate the low paddocks.", "alteration": "The tailor made an alteration to the jacket.", "anticipate": "We anticipate a big crowd at the show.", "arguable": "It is arguable whether the rule is fair.", "assertion": "She made the bold assertion that she could win.", "automobile": "The shiny automobile rolled out of the garage.", "Belgium": "Belgium is famous for its tasty chocolate.", "bilious": "The greasy food gave him a bilious feeling.", "blackcurrant": "She drank a glass of blackcurrant juice.", "brioche": "We had soft, buttery brioche for breakfast.", "cartridge": "The printer needs a new ink cartridge.", "census": "Every home fills in the census form.", "character": "The main character in the book is very kind.", "competent": "She is a competent and careful rider.", "continuous": "There was a continuous hum from the fridge.", "corral": "The riders herded the horses into the corral.", "cumbersome": "The big box was heavy and cumbersome.", "decorative": "She hung decorative lights around the room.", "deplorable": "Leaving rubbish on the beach is deplorable.", "diameter": "The diameter of the circle is ten centimetres.", "dressage": "The horse performed a graceful dressage routine.", "elegy": "The poet wrote a sad elegy for his friend.", "exhaustion": "She felt exhaustion after the long hike.", "fastidious": "He is fastidious about keeping his room tidy.", "frequency": "The radio is set to the right frequency.", "guava": "She ate a sweet pink guava.", "hilarious": "The clown's act was absolutely hilarious.", "illustration": "The book had a colourful illustration on each page.", "infirmary": "The sick students rested in the school infirmary.", "involuntary": "A sneeze is an involuntary action.", "amateur": "He is an amateur photographer who loves birds.", "antonym": "Hot is the antonym of cold.", "artery": "Blood flows away from the heart through an artery.", "associate": "She is a close associate of the famous chef.", "aviator": "The brave aviator flew across the ocean.", "beneficial": "Reading every day is beneficial.", "billiards": "They played a game of billiards in the hall.", "bocce": "On the lawn we rolled the heavy bocce balls.", "cafeteria": "We ate lunch in the school cafeteria.", "catalogue": "She flipped through the toy catalogue.", "centaur": "A centaur is half human and half horse.", "circumference": "He measured the circumference of the ball.", "conclusion": "At the conclusion of the story, all ends well.", "contraption": "The funny contraption could peel an apple.", "courteous": "He gave a courteous bow to the queen.", "curiosity": "Her curiosity led her to open the old book.", "decrepit": "The decrepit shed was about to fall down.", "dermatology": "A dermatology doctor looks after your skin.", "digestion": "Chewing well is good for digestion.", "dystopia": "The film was set in a gloomy future dystopia.", "embarrass": "Tripping over may embarrass you, but it happens to everyone.", "experience": "Camping was a brand-new experience for her.", "ferocity": "The storm hit the coast with great ferocity.", "frittata": "Mum made a tasty egg frittata for lunch.", "guttural": "The lion let out a low, guttural growl.", "Hillary": "Edmund Hillary was the first to climb Mount Everest.", "immediate": "There was an immediate cheer when the bell rang.", "innuendo": "He spoke in a sly innuendo, hinting at the secret.", "Jamaica": "Reggae music comes from the island of Jamaica.", "jamboree": "Scouts from all over came to the big jamboree.", "malady": "A strange malady made the whole class sneeze.", "mercurial": "His mercurial mood changed from glad to grumpy.", "monolith": "A giant stone monolith stood in the desert.", "nougat": "The chocolate bar was filled with chewy nougat.", "optician": "The optician tested my eyes for new glasses.", "perceptible": "There was a perceptible chill in the air.", "pleasurable": "A warm bath is very pleasurable after sport.", "promulgate": "The king will promulgate a brand-new law.", "regimen": "She follows a daily exercise regimen.", "retrospective": "The gallery held a retrospective of old paintings.", "scaffolding": "Workers climbed the scaffolding on the building.", "simile": "Saying he is as quick as a flash is a simile.", "stethoscope": "The doctor listened with a stethoscope.", "surmount": "With teamwork they will surmount any problem.", "synthetic": "The jacket was made of synthetic fibres.", "theorem": "We learned a maths theorem about triangles.", "triangulate": "Rescuers triangulate a signal to find lost hikers.", "unruffled": "She stayed calm and unruffled during the test.", "waratah": "The red waratah is a beautiful native flower.", "knuckle": "He gave a gentle knuckle tap on the door.", "Malaysia": "We tasted spicy noodles in Malaysia.", "meteorite": "A small meteorite landed in the field.", "multicultural": "Our school is happily multicultural.", "oasis": "Travellers rested at a green desert oasis.", "orator": "The orator gave a stirring speech.", "philosophy": "In philosophy we ask big questions about life.", "plethora": "The buffet had a plethora of tasty dishes.", "quandary": "She was in a quandary about which prize to choose.", "rehabilitate": "The vet helped to rehabilitate the injured owl.", "rhythm": "Clap along to the rhythm of the song.", "scenario": "Imagine a scenario where you win a holiday.", "souvenir": "She bought a tiny souvenir from the trip.", "stoppage": "There was a short stoppage during the game.", "sustenance": "The hikers carried sustenance for the long walk.", "tenacious": "The tenacious puppy would not let go of the rope.", "tomfoolery": "The clowns were full of silly tomfoolery.", "triceratops": "A triceratops had three horns on its head.", "upheaval": "Moving house caused a big upheaval.", "wholegrain": "Wholegrain bread is good for you.", "luncheon": "They held a fancy luncheon at noon.", "malicious": "Spreading mean rumours is malicious.", "miniature": "She painted a tiny miniature of her dog.", "musician": "The musician tuned her violin.", "observation": "The bird-watcher made a careful observation.", "oxygen": "We need oxygen in the air to breathe.", "piteous": "The lost kitten gave a piteous cry.", "porcupine": "A porcupine is covered in sharp spines.", "quiche": "We had a slice of cheese quiche for lunch.", "reimburse": "The school will reimburse you for the trip cost.", "righteous": "The hero felt righteous anger at the bully.", "scoundrel": "The scoundrel in the story stole the gold.", "Spielberg": "Steven Spielberg directed many famous films.", "strategic": "The general made a strategic plan.", "Switzerland": "Switzerland is famous for its snowy mountains.", "territorial": "A robin can be very territorial about its garden.", "tournament": "Our team reached the final of the chess tournament.", "tricycle": "The toddler pedalled his red tricycle.", "vegetarian": "My aunt is a vegetarian and never eats meat.", "wrestling": "The two cubs were play wrestling in the grass.", "luxuriant": "The jungle had luxuriant, leafy green plants.", "medication": "He took his medication after breakfast.", "monarch": "The monarch waved to the cheering crowd.", "mythical": "A dragon is a mythical beast.", "officious": "The officious guard checked every single ticket.", "Paraguay": "Paraguay is a country in South America.", "plateau": "They camped on a flat, high plateau.", "precipice": "He stood carefully back from the edge of the precipice.", "quokka": "A friendly quokka hopped along the path.", "rejuvenate": "A good sleep will rejuvenate you.", "salamander": "A spotted salamander hid under the damp log.", "semibreve": "A semibreve is a note held for four beats.", "squall": "A sudden squall rocked the little boat.", "sucrose": "Sugar is made mostly of sucrose.", "symphony": "The orchestra played a grand symphony.", "tertiary": "University is a kind of tertiary study.", "treasurer": "The club treasurer counted the money.", "unanimous": "The vote to have a party was unanimous.", "vegetation": "Thick vegetation covered the riverbank.", "yacht": "They sailed the white yacht across the bay.", "mackerel": "The fisherman caught a shiny mackerel.", "memoir": "The author wrote a memoir about her childhood.", "monochrome": "The old photo was monochrome, all grey and white.", "niche": "The little shop filled a special niche in the town.", "ominous": "Dark, ominous clouds gathered overhead.", "parallel": "The train tracks run parallel to each other.", "playwright": "The playwright wrote a brand-new comedy.", "programming": "She is learning computer programming.", "recipe": "Follow the recipe to bake the cake.", "resilient": "The resilient plant grew back after the frost.", "sanitary": "Keep the kitchen clean and sanitary.", "semifinalist": "She was a proud semifinalist in the spelling bee.", "stegosaurus": "A stegosaurus had bony plates along its back.", "supervisor": "The supervisor checked that everyone was safe.", "symptom": "A runny nose is a symptom of a cold.", "theatre": "We watched a play at the theatre.", "trepidation": "She felt some trepidation before the big test.", "unique": "Every snowflake has a unique shape.", "visibility": "Thick fog made visibility very poor.", "Yosemite": "Giant cliffs tower over Yosemite valley.", "abseiling": "They went abseiling down the steep cliff.", "allegretto": "The piece is played at a lively allegretto pace.", "anecdotal": "His story was just anecdotal, not proven by facts.", "aspersion": "She would not cast an aspersion on her friend's honesty.", "cachet": "Winning the prize gave the school great cachet.", "catapult": "The toy catapult flung the marble across the room.", "cinematography": "The film's cinematography was simply stunning.", "conurbation": "The huge conurbation joined three cities together.", "delicatessen": "We bought cheese and ham from the delicatessen.", "fictitious": "The character in the novel is completely fictitious.", "gargoyle": "A stone gargoyle perched on the old roof.", "haiku": "She wrote a short haiku about autumn leaves.", "irreversible": "Once it is cooked, the change is irreversible.", "mathematician": "The mathematician solved the tricky problem.", "mortadella": "He had a slice of mortadella in his sandwich.", "orchestra": "The whole orchestra began to play together.", "physiotherapy": "She had physiotherapy to heal her sore knee.", "preferential": "The members get preferential, special treatment.", "quadriceps": "Running builds strong quadriceps in your legs.", "strenuous": "Climbing the mountain was strenuous work.", "tortilla": "She wrapped the beans in a soft tortilla.", "wrasse": "A colourful wrasse darted around the reef.", "acronym": "The word scuba is an acronym made from first letters.", "alphanumeric": "The code was a mix of alphanumeric letters and numbers.", "anecdote": "He told a funny anecdote about his dog.", "autonomous": "An autonomous robot can move all by itself.", "camembert": "They spread soft camembert cheese on crackers.", "catastrophe": "The flood was a real catastrophe for the town.", "commentator": "The commentator described the exciting match.", "crevasse": "The climber stepped carefully over the icy crevasse.", "ebullient": "She was ebullient and bubbly on her birthday.", "focaccia": "We dipped warm focaccia bread in oil.", "geriatric": "The geriatric nurse cares for elderly people.", "inauguration": "Crowds gathered for the president's inauguration.", "laboratory": "The scientist mixed chemicals in the laboratory.", "melodramatic": "The actor was very melodramatic, sighing loudly.", "naturopathy": "She studies naturopathy and natural remedies.", "oxymoron": "The phrase bittersweet is an oxymoron.", "pistachio": "He cracked open a green pistachio nut.", "prejudice": "We should treat everyone fairly and without prejudice.", "seismology": "Seismology is the study of earthquakes.", "superannuation": "Adults save superannuation for when they retire.", "Vanuatu": "Vanuatu is a group of islands in the Pacific.", "Zimbabwe": "Zimbabwe has amazing waterfalls and wildlife.", "aikido": "He learned to flip his partner in aikido class.", "ampere": "Electric current is measured in a unit called the ampere.", "antecedent": "The cause came first, as an antecedent to the event.", "bankruptcy": "The shop closed down after its bankruptcy.", "capricious": "The capricious weather changed its mind all day.", "celestial": "Stars and planets are celestial bodies.", "commissioner": "The police commissioner gave a speech.", "curriculum": "Maths and reading are part of the school curriculum.", "egotistical": "The egotistical boy only talked about himself.", "foible": "Forgetting names is a harmless little foible.", "gesticulate": "He likes to gesticulate wildly when he is excited.", "Indonesia": "Bali is a popular island in Indonesia.", "linoleum": "The kitchen had a shiny linoleum floor.", "meringue": "She whipped the egg whites into a fluffy meringue.", "necessity": "Clean water is a basic necessity.", "pandemonium": "There was pandemonium when the puppy escaped.", "portraiture": "The artist is famous for her portraiture of children.", "privilege": "It is a privilege to meet such a kind hero.", "sirocco": "A hot sirocco wind blew in from the desert.", "superstitious": "He is superstitious about walking under ladders.", "vaudeville": "Long ago, vaudeville shows had songs and jokes.", "zoological": "We visited the zoological gardens to see the lions.", "algebra": "In algebra we use letters to stand for numbers.", "amphibious": "A frog is an amphibious animal.", "arancini": "We shared crunchy arancini rice balls.", "barrister": "The barrister spoke clearly to the judge.", "carbohydrate": "Bread is full of carbohydrate for energy.", "cerebral": "The brain's cerebral part helps you think.", "confectionery": "The shop sold all kinds of sweet confectionery.", "cyclamen": "A pink cyclamen flower sat on the windowsill.", "equilateral": "An equilateral triangle has three equal sides.", "fortuitous": "It was fortuitous that we met by chance.", "gnocchi": "We ate soft potato gnocchi for dinner.", "innocuous": "The spider looked scary but was quite innocuous.", "liquidambar": "The liquidambar tree turns red in autumn.", "millimetre": "A grain of sand is about one millimetre wide.", "nemesis": "The hero finally faced his old nemesis.", "peripheral": "A mouse is a peripheral part of a computer.", "precipitation": "Rain and snow are kinds of precipitation.", "prodigious": "The young pianist had a prodigious talent.", "solitaire": "She played a quiet game of solitaire.", "synonym": "Big is a synonym for large.", "warranty": "The new bike came with a two-year warranty.", "alkali": "An alkali is the opposite of an acid.", "analgesic": "The analgesic tablet eased her headache.", "archetype": "The wise old wizard is a classic archetype.", "boisterous": "The boisterous puppies wrestled noisily.", "Caribbean": "They sailed among the warm Caribbean islands.", "chromosome": "A chromosome carries the body's instructions.", "conservatorium": "She studies the violin at the conservatorium.", "cynicism": "His cynicism made him doubt every promise.", "euphemism": "Saying passed away is a gentle euphemism.", "Galileo": "Galileo studied the stars through his telescope.", "gratuitous": "The film had some gratuitous, needless noise.", "interrogation": "The detective began a careful interrogation.", "manuscript": "The author posted her manuscript to the publisher.", "monastery": "The monks lived quietly in the old monastery.", "Nullarbor": "The Nullarbor is a vast, treeless plain.", "perpendicular": "The flagpole stands perpendicular to the ground.", "precocious": "The precocious child could read at age three.", "psychology": "Psychology is the study of how we think and feel.", "stalactite": "A stalactite hung from the roof of the cave.", "temperature": "The temperature dropped below freezing last night.", "wildebeest": "A herd of wildebeest crossed the grassy plain."};
+const FRAMES=[
+  w=>`Can you spell the word ${w}? ${cap(w)}.`,
+  w=>`The word is ${w}. ${cap(w)} is your word.`,
+  w=>`I heard her use the word ${w} today. ${cap(w)}.`,
+  w=>`Please spell ${w}. The word is ${w}.`,
+  w=>`He wrote the word ${w} in his book. ${cap(w)}.`,
+  w=>`Listen carefully — the word is ${w}. ${cap(w)}.`,
+  w=>`Your word is ${w}. Can you spell ${w}?`
+];
+function cap(w){return w.charAt(0).toUpperCase()+w.slice(1);}
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0;}return Math.abs(h);}
+function sentenceFor(w){return SENTENCES[w] || FRAMES[hashStr(w)%FRAMES.length](w);}
+
+/* ============================================================
+   GAME ENGINE
+   ============================================================ */
+let G = null; // current run
+const WORDS_PER_LEVEL = 10;
+const MAX_STRIKES = 3;
+
+function startRun(level){
+  closeOverlays();
+  G = {startLevel:level, level:level, levelProgress:0, consecutiveWrong:0,
+       score:0, streak:0, mult:1, lastWord:null,
+       sessionCorrect:0, sessionMissed:[], training:false, current:null};
+  setLevelHead();
+  updateHUD();
+  show('game');
+  nextWord(true);
+}
+function closeOverlays(){ ['#summaryModal','#levelClearOverlay','#statsModal','#trainOverlay'].forEach(s=>{const e=$(s); if(e) e.classList.remove('active');}); if(G) G.training=false; }
+function progPct(){ return Math.round(G.levelProgress / WORDS_PER_LEVEL * 100); }
+function setLevelHead(){ $('#g-lvltag').textContent='LV '+G.level; $('#g-lvlname').textContent=LEVEL_NAMES[G.level]; }
+
+function pickWord(){
+  const pool=LEVELS[G.level];
+  const weights=pool.map(w=>{
+    const s=save.words[w];
+    let wt=1;
+    if(!s||!s.seen) wt=2.2;                       // bias to fresh words a bit
+    else{
+      wt += (s.wrong||0)*2.4;                      // focus on missed words
+      if(s.lastWrong) wt += 3.2;                   // really focus recent misses
+      if(isMastered(w)) wt *= 0.25;                // mastered: rare, not never
+    }
+    if(w===G.lastWord) wt=0;                        // no instant repeat
+    return Math.max(0.12, wt);
+  });
+  let total=weights.reduce((a,b)=>a+b,0), r=Math.random()*total;
+  for(let i=0;i<pool.length;i++){ r-=weights[i]; if(r<=0) return pool[i]; }
+  return pool[pool.length-1];
+}
+
+function nextWord(first){
+  G.current = pickWord();
+  G.lastWord = G.current;
+  G.firstTry = true;
+  $('#answer').value=''; $('#answer').className='';
+  $('#feedback').textContent=''; $('#feedback').className='feedback';
+  $('#mystery').textContent='• • •'; $('#mystery').className='mystery';
+  setTimeout(()=>{ $('#answer').focus(); }, 50);
+  // auto-say the word (within the tap gesture chain so iOS allows it)
+  speak(G.current, 0.9);
+}
+
+function submit(){
+  if(G.training) return;
+  const val=$('#answer').value.trim().toLowerCase();
+  if(!val) { $('#answer').focus(); return; }
+  const target=G.current.toLowerCase();
+  const s=wordStat(G.current); s.seen++;
+  if(val===target){
+    correct(s);
+  }else{
+    wrong(s);
+  }
+  persist();
+}
+
+function comboMult(streak){
+  if(streak>=15) return 5;
+  if(streak>=10) return 4;
+  if(streak>=6) return 3;
+  if(streak>=3) return 2;
+  return 1;
+}
+
+function correct(s){
+  s.correct++; s.wstreak++; s.lastWrong=false;
+  G.streak++; G.sessionCorrect++; G.consecutiveWrong=0; G.levelProgress++;
+  G.mult=comboMult(G.streak);
+  const pts = Math.round(10 * G.level * G.mult);
+  G.score += pts;
+  if(G.score>save.highScore) save.highScore=G.score;
+  if(G.streak>save.bestStreak) save.bestStreak=G.streak;
+  sfxCorrect();
+  $('#answer').classList.add('ok');
+  $('#feedback').className='feedback good';
+  $('#feedback').textContent = G.levelProgress>=WORDS_PER_LEVEL ? 'LEVEL CLEARED! 🎉' : pickPraise();
+  beeBuzz(); scorePopup('+'+pts); particles(true); flash('good'); showCombo();
+  updateHUD();
+  if(G.levelProgress>=WORDS_PER_LEVEL) setTimeout(levelClear,780);
+  else setTimeout(()=>nextWord(),750);
+}
+const PRAISE=['Bullseye! 🎯','Sweet as honey! 🍯','Sting-tastic! 🐝','Boom! 💥','Spelling ninja! 🥷','Pure gold! ✨','Unstoppable! ⚡'];
+function pickPraise(){return PRAISE[Math.floor(Math.random()*PRAISE.length)];}
+
+function wrong(s){
+  s.wrong++; s.wstreak=0; s.lastWrong=true;
+  G.streak=0; G.mult=1; G.levelProgress=0; G.consecutiveWrong++;
+  if(!G.sessionMissed.includes(G.current)) G.sessionMissed.push(G.current);
+  sfxWrong();
+  $('#answer').classList.add('err');
+  $('#feedback').className='feedback bad';
+  flash('bad'); hideCombo(); updateHUD();
+  if(G.consecutiveWrong>=MAX_STRIKES){
+    $('#feedback').textContent='💀 Three stings in a row — GAME OVER!';
+    setTimeout(gameOver,1000);
+  } else {
+    const left=MAX_STRIKES-G.consecutiveWrong;
+    $('#feedback').textContent='Not quite — into the dojo! 🛡️ ('+left+' sting'+(left===1?'':'s')+' left)';
+    setTimeout(()=>openTraining(G.current),750);
+  }
+}
+
+function levelClear(){
+  if(G.level>=5){ gameWin(); return; }
+  save.cleared=save.cleared||{}; save.cleared[G.level]=true;
+  save.unlocked[G.level+1]=true; persist();
+  sfxLevelUp();
+  $('#levelClearOverlay').dataset.win='';
+  $('#rankArrow').style.display='';
+  $('#rankSub').textContent='LEVEL CLEARED — 10 IN A ROW!';
+  $('#rankBig').className='rankup-big'; $('#rankBig').textContent='LEVEL '+G.level+' ✓';
+  $('#rankNext').textContent='LEVEL '+(G.level+1)+' · '+LEVEL_NAMES[G.level+1];
+  $('#rankContinue').textContent='NEXT LEVEL →';
+  $('#beeRank').innerHTML=BEE_SVG;
+  $('#levelClearOverlay').classList.add('active');
+  bigConfetti();
+}
+function advanceLevel(){
+  $('#levelClearOverlay').classList.remove('active');
+  G.level++; G.levelProgress=0; G.consecutiveWrong=0;
+  setLevelHead(); updateHUD();
+  nextWord();
+}
+function gameWin(){
+  save.cleared=save.cleared||{}; save.cleared[5]=true; persist();
+  sfxLevelUp(); setTimeout(sfxCorrect,450);
+  $('#levelClearOverlay').dataset.win='1';
+  $('#rankArrow').style.display='none';
+  $('#rankSub').textContent='ALL FIVE LEVELS CLEARED';
+  $('#rankBig').className='rankup-big win'; $('#rankBig').textContent='🏆 HIVE CONQUERED 🏆';
+  $('#rankNext').textContent='You are a Grand Spelling Warrior!';
+  $('#rankContinue').textContent='SEE BATTLE REPORT';
+  $('#beeRank').innerHTML=BEE_SVG;
+  $('#levelClearOverlay').classList.add('active');
+  bigConfetti(); setTimeout(bigConfetti,520);
+}
+function gameOver(){ showReport('over'); }
+
+/* ---------- TRAINING DOJO ---------- */
+function openTraining(word){
+  G.training=true;
+  $('#trainStage1').style.display='block';
+  $('#trainStage2').style.display='none';
+  $('#trainAnswer').value=''; $('#trainAnswer').className='';
+  $('#trainFeedback').textContent='';
+  // spell out the letters with a little animation
+  const tw=$('#trainWord'); tw.innerHTML='';
+  [...word].forEach((c,i)=>{ const sp=document.createElement('span'); sp.className='l'; sp.style.animationDelay=(i*0.05)+'s'; sp.textContent=c; tw.appendChild(sp); });
+  $('#trainOverlay').classList.add('active');
+  speak(word,0.8);
+}
+function trainReady(){
+  $('#trainStage1').style.display='none';
+  $('#trainStage2').style.display='block';
+  setTimeout(()=>$('#trainAnswer').focus(),60);
+}
+function trainCheck(){
+  const val=$('#trainAnswer').value.trim().toLowerCase();
+  if(!val){$('#trainAnswer').focus();return;}
+  if(val===G.current.toLowerCase()){
+    sfxTrainWin();
+    $('#trainFeedback').className='feedback good';
+    $('#trainFeedback').textContent='Mastered it! 🐝 Back to battle…';
+    const s=wordStat(G.current); s.lastWrong=false; persist();
+    G.score += 2; if(G.score>save.highScore) save.highScore=G.score;
+    updateHUD();
+    setTimeout(()=>{ closeTraining(); nextWord(); },900);
+  }else{
+    sfxWrong();
+    $('#trainAnswer').className='err'; setTimeout(()=>$('#trainAnswer').className='',450);
+    $('#trainFeedback').className='feedback bad';
+    $('#trainFeedback').textContent='Look again, warrior 👀';
+    setTimeout(()=>{ openTraining(G.current); },800); // show it again
+  }
+}
+function closeTraining(){ G.training=false; $('#trainOverlay').classList.remove('active'); }
+
+/* ============================================================
+   UI HELPERS
+   ============================================================ */
+function $(s){return document.querySelector(s);}
+function show(name){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $('#screen-'+name).classList.add('active'); window.scrollTo(0,0); }
+function renderLives(){
+  const left = MAX_STRIKES - (G ? G.consecutiveWrong : 0);
+  let h=''; for(let i=0;i<MAX_STRIKES;i++){ h+='<span class="life'+(i<left?'':' dead')+'">🐝</span>'; }
+  const el=$('#g-lives'); if(el) el.innerHTML=h;
+}
+function updateHUD(){
+  $('#g-score').textContent=G.score;
+  $('#g-streak').textContent=G.streak;
+  $('#g-high').textContent=save.highScore;
+  $('#g-lvlbar').style.width=progPct()+'%';
+  $('#g-prognum').textContent=G.levelProgress+' / '+WORDS_PER_LEVEL;
+  renderLives();
+}
+function beeBuzz(){const b=$('#beeGame'); if(b){b.classList.remove('buzz'); void b.offsetWidth; b.classList.add('buzz');}}
+function showCombo(){
+  const c=$('#comboTxt');
+  if(G.mult>1){ c.innerHTML='<span class="fire">🔥</span> COMBO ×'+G.mult+' <span class="fire">🔥</span>'; c.classList.add('show'); }
+  else c.classList.remove('show');
+}
+function hideCombo(){$('#comboTxt').classList.remove('show');}
+function scorePopup(txt){
+  const el=document.createElement('div'); el.className='pop'; el.textContent=txt;
+  el.style.left='50%'; el.style.top='45%'; document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1100);
+}
+function particles(good){
+  const emo=good?['🍯','✨','🐝','⭐','💛']:['💧'];
+  const cx=window.innerWidth/2, cy=window.innerHeight*0.45;
+  for(let i=0;i<16;i++){
+    const p=document.createElement('div'); p.className='particle';
+    p.textContent=emo[Math.floor(Math.random()*emo.length)];
+    p.style.left=cx+'px'; p.style.top=cy+'px';
+    const ang=Math.random()*Math.PI*2, dist=80+Math.random()*160;
+    p.style.setProperty('--dx',Math.cos(ang)*dist+'px');
+    p.style.setProperty('--dy',(Math.sin(ang)*dist-40)+'px');
+    p.style.setProperty('--rot',(Math.random()*720-360)+'deg');
+    document.body.appendChild(p); setTimeout(()=>p.remove(),900);
+  }
+}
+function flash(kind){ const f=document.createElement('div'); f.className=kind==='good'?'flash-good':'flash-bad'; document.body.appendChild(f); setTimeout(()=>f.remove(),500); }
+function bigConfetti(){
+  const emo=['🍯','✨','🐝','⭐','💛','🎉','🏆'];
+  for(let i=0;i<46;i++){
+    const p=document.createElement('div'); p.className='particle';
+    p.textContent=emo[Math.floor(Math.random()*emo.length)];
+    p.style.left=(Math.random()*100)+'vw'; p.style.top='38vh'; p.style.fontSize=(18+Math.random()*22)+'px'; p.style.zIndex=80;
+    const ang=Math.random()*Math.PI*2, dist=120+Math.random()*280;
+    p.style.setProperty('--dx',Math.cos(ang)*dist+'px');
+    p.style.setProperty('--dy',(Math.sin(ang)*dist-130)+'px');
+    p.style.setProperty('--rot',(Math.random()*720-360)+'deg');
+    document.body.appendChild(p); setTimeout(()=>p.remove(),950);
+  }
+}
+
+/* bee SVG */
+const BEE_SVG=`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="50" cy="88" rx="20" ry="5" fill="rgba(0,0,0,.3)"/>
+<g>
+<ellipse cx="22" cy="40" rx="16" ry="22" fill="#fff" opacity=".85" transform="rotate(-25 22 40)"/>
+<ellipse cx="78" cy="40" rx="16" ry="22" fill="#fff" opacity=".85" transform="rotate(25 78 40)"/>
+<ellipse cx="50" cy="58" rx="26" ry="30" fill="#ffce3a"/>
+<path d="M24 50 h52 M26 62 h48 M30 74 h40" stroke="#2b1d05" stroke-width="7" stroke-linecap="round"/>
+<circle cx="50" cy="30" r="18" fill="#3a2a08"/>
+<circle cx="43" cy="28" r="5" fill="#fff"/><circle cx="57" cy="28" r="5" fill="#fff"/>
+<circle cx="44" cy="29" r="2.4" fill="#111"/><circle cx="58" cy="29" r="2.4" fill="#111"/>
+<path d="M38 17 q-8 -10 -14 -8 M62 17 q8 -10 14 -8" stroke="#3a2a08" stroke-width="3" fill="none" stroke-linecap="round"/>
+<circle cx="24" cy="9" r="3.5" fill="#3a2a08"/><circle cx="76" cy="9" r="3.5" fill="#3a2a08"/>
+<path d="M30 14 q20 12 40 0 v6 q-20 12 -40 0 z" fill="#c0392b"/>
+<rect x="29" y="12" width="42" height="5" rx="2.5" fill="#ffd54a"/>
+<path d="M50 84 l5 8 l-5 -2 l-5 2 z" fill="#2b1d05"/>
+</g></svg>`;
+$('#beeTitle').innerHTML=BEE_SVG;
+
+/* ============================================================
+   LEVEL SELECT RENDER
+   ============================================================ */
+function renderLevels(){
+  const list=$('#levelList'); list.innerHTML='';
+  save.cleared=save.cleared||{};
+  for(let lv=1; lv<=5; lv++){
+    const unlocked=!!save.unlocked[lv];
+    const cleared=!!save.cleared[lv];
+    const card=document.createElement('div');
+    card.className='level-card panel'+(unlocked?'':' locked');
+    card.innerHTML=`
+      <div class="level-num">${lv}</div>
+      <div class="level-info">
+        <div class="nm">${LEVEL_NAMES[lv]}</div>
+        <div class="ct">${LEVELS[lv].length} words · spell ${WORDS_PER_LEVEL} in a row to clear${unlocked?'':' · clear LV'+(lv-1)+' first'}</div>
+      </div>
+      ${unlocked?'':'<div class="lock-ico">🔒</div>'}
+      ${cleared?'<div class="ribbon">CLEARED</div>':''}`;
+    if(unlocked) card.onclick=()=>{ unlockAudio(); startRun(lv); };
+    list.appendChild(card);
+  }
+}
+
+/* ============================================================
+   STATS / SUMMARY
+   ============================================================ */
+function trickiest(n){
+  const arr=Object.keys(save.words).map(w=>({w,s:save.words[w]}))
+    .filter(o=>o.s.wrong>0)
+    .sort((a,b)=> (b.s.wrong-b.s.correct) - (a.s.wrong-a.s.correct) || b.s.wrong-a.s.wrong);
+  return arr.slice(0,n||40);
+}
+function openStats(){
+  const list=$('#statsList'); list.innerHTML='';
+  const t=trickiest(40);
+  $('#statsEmpty').style.display = t.length? 'none':'block';
+  t.forEach(o=>{ const d=document.createElement('div'); d.className='miss'; d.innerHTML=`${o.w} <span style="opacity:.6">✗${o.s.wrong}</span>`; list.appendChild(d); });
+  $('#statsModal').classList.add('active');
+}
+function showReport(kind){
+  if(speechOK) speechSynthesis.cancel();
+  const title=$('#s-title'), sub=$('#s-sub'), btn=$('#s-again');
+  if(kind==='over'){ title.textContent='GAME OVER'; sub.textContent='Three wrong in a row — the hive stung you out!'; btn.textContent='⚔️ RESTART'; }
+  else if(kind==='win'){ title.textContent='HIVE CONQUERED!'; sub.textContent='You cleared all five levels. Legendary!'; btn.textContent='🐝 PLAY AGAIN'; }
+  else { title.textContent='BATTLE REPORT'; sub.textContent='Run paused — jump back in any time.'; btn.textContent='⚔️ KEEP FIGHTING'; }
+  $('#summaryModal').dataset.kind=kind;
+  $('#s-score').textContent=G.score;
+  $('#s-reached').textContent='LV'+G.level;
+  $('#s-streak').textContent=save.bestStreak;
+  const isHi = G.score>0 && G.score>=save.highScore;
+  $('#s-hi').classList.toggle('show', !!isHi);
+  const mw=$('#s-missWrap'), ml=$('#s-miss'); ml.innerHTML='';
+  if(G.sessionMissed.length){ mw.style.display='block'; G.sessionMissed.forEach(w=>{const d=document.createElement('div'); d.className='miss'; d.textContent=w; ml.appendChild(d);}); }
+  else mw.style.display='none';
+  persist();
+  $('#summaryModal').classList.add('active');
+}
+
+/* ============================================================
+   TITLE SCREEN STATS
+   ============================================================ */
+function refreshTitle(){
+  $('#t-high').textContent=save.highScore;
+  $('#t-streak').textContent=save.bestStreak;
+  $('#l-high').textContent=save.highScore;
+  let m=0; for(let lv=1;lv<=5;lv++) m+=masteredInLevel(lv);
+  $('#t-mastered').textContent=m;
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+$('#btnPlay').onclick=()=>{ unlockAudio(); startRun(1); };
+$('#btnLevels').onclick=()=>{ unlockAudio(); renderLevels(); show('levels'); };
+$('#btnStats').onclick=()=>{ openStats(); };
+$('#lvlHome').onclick=()=>{ refreshTitle(); show('title'); };
+$('#gameHome').onclick=()=>{ if(speechOK)speechSynthesis.cancel(); refreshTitle(); show('title'); };
+$('#endSession').onclick=()=>{ showReport('quit'); };
+
+$('#hearWord').onclick=()=>{ unlockAudio(); speak(G.current,0.9,$('#hearWord')); $('#answer').focus(); };
+$('#hearSlow').onclick=()=>{ unlockAudio(); speak(G.current,0.55,$('#hearSlow')); $('#answer').focus(); };
+$('#hearSentence').onclick=()=>{ unlockAudio(); speak(sentenceFor(G.current),0.92,$('#hearSentence')); $('#answer').focus(); };
+$('#submitBtn').onclick=submit;
+$('#answer').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); submit();} });
+
+$('#trainHear').onclick=()=>{ unlockAudio(); speak(G.current,0.75); };
+$('#trainSentence').onclick=()=>{ unlockAudio(); speak(sentenceFor(G.current),0.9); };
+$('#trainReady').onclick=trainReady;
+$('#trainPeek').onclick=()=>{ openTraining(G.current); };
+$('#trainCheck').onclick=trainCheck;
+$('#trainAnswer').addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); trainCheck();} });
+
+$('#s-again').onclick=()=>{ const k=$('#summaryModal').dataset.kind; $('#summaryModal').classList.remove('active');
+  if(k==='win') startRun(1); else if(k==='over') startRun(G.startLevel); else startRun(G.level); };
+$('#s-home').onclick=()=>{ $('#summaryModal').classList.remove('active'); refreshTitle(); show('title'); };
+$('#rankContinue').onclick=()=>{
+  if($('#levelClearOverlay').dataset.win==='1'){ $('#levelClearOverlay').classList.remove('active'); $('#levelClearOverlay').dataset.win=''; showReport('win'); }
+  else advanceLevel();
+};
+$('#statsClose').onclick=()=>{ $('#statsModal').classList.remove('active'); };
+
+$('#resetLink').onclick=()=>{ if(confirm('Reset ALL progress, scores and word history?')){ save={highScore:0,bestStreak:0,unlocked:{1:true},cleared:{},words:{}}; persist(); refreshTitle(); } };
+
+// keep autocomplete/predictive suggestions out of the game inputs
+['#answer','#trainAnswer'].forEach(sel=>{ const el=$(sel);
+  el.addEventListener('focus',()=>{ el.setAttribute('autocomplete','off'); });
+});
+
+refreshTitle();
+</script>
+</body>
+</html>
